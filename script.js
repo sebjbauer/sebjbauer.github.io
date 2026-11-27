@@ -840,9 +840,29 @@ function renderProfile() {
   // solid up to today, dashed for the path ahead (the hiker walks the invisible full trail)
   g += `<path class="trail-ahead" d="${line}" clip-path="url(#futureTrail)"/><path class="trail-past" d="${line}" clip-path="url(#pastTrail)"/><path class="trail" d="${line}"/>`;
 
+  // A quiet row of dots along the bottom, just above the years: every paper (a filled dot) and every
+  // talk, poster or award (a ring), in the year it happened. Only the year is known, so the dots of a
+  // year are spread evenly over it, papers first (and over the part of this year that has passed).
+  // Kept off the trail on purpose, so the trail stays clean. Click one: it is shown in its list below.
+  const nowYear = yearValue('now'), dotY = H - 31;
+  const dots = [
+    ...SITE.publications.map((p, i) => ({ year: +p.year, kind: 'paper', i, label: `${p.year}, ${p.type}: ${p.title}` })),
+    ...SITE.talks.map((t, i) => ({ year: +t.year, kind: 'event', i, label: `${t.year}, ${rolesOf(t).map((r) => r.type).join(' and ')}: ${t.where}` })),
+  ].filter((f) => f.year >= y0 && f.year <= nowYear);
+  [...new Set(dots.map((f) => f.year))].forEach((year) => {
+    const inYear = dots.filter((f) => f.year === year), length = Math.min(1, nowYear - year);
+    inYear.forEach((f, k) => {
+      const x = X(year + (0.1 + 0.8 * (k + 0.5) / inYear.length) * length);
+      g += `<g class="dot ${f.kind}" data-${f.kind === 'paper' ? 'p' : 't'}="${f.i}" tabindex="0" role="link" aria-label="${esc(f.label)}"><title>${esc(f.label)}</title>
+        <circle cx="${x.toFixed(1)}" cy="${dotY}" r="2.4"/><rect class="hit" x="${(x - 4).toFixed(1)}" y="${dotY - 7}" width="8" height="14"/></g>`;
+    });
+  });
+
   // legend
   g += `<g class="legend"><circle class="lg-job" cx="8" cy="14" r="5"/><text x="20" y="18">Career</text>
-    <path class="lg-edu" d="M92 9 l5 5 -5 5 -5 -5 Z"/><text x="104" y="18">Education</text></g>`;
+    <path class="lg-edu" d="M92 9 l5 5 -5 5 -5 -5 Z"/><text x="104" y="18">Education</text>
+    ${dots.some((f) => f.kind === 'paper') ? '<g class="dot paper"><circle cx="186" cy="14" r="2.4"/></g><text x="195" y="18">Paper</text>' : ''}
+    ${dots.some((f) => f.kind === 'event') ? '<g class="dot event"><circle cx="248" cy="14" r="2.4"/></g><text x="257" y="18">Talk, poster or award</text>' : ''}</g>`;
 
   // start markers: career above the line (circle), education below (diamond)
   const summit = `job-${currentJob()}`; // the peak marks where I am now
@@ -858,6 +878,20 @@ function renderProfile() {
       <text x="${x.toFixed(1)}" y="${(job ? y - 17 : y + 24).toFixed(1)}">${esc(r.w.from)}</text></g>`;
   });
   svg.innerHTML = g;
+
+  // a dot shows its paper or event in the list below, and lights it up for a moment
+  svg.querySelectorAll('.dot[tabindex]').forEach((el) => {
+    const show = () => {
+      const li = document.querySelector(el.dataset.p != null ? `#pubList li[data-p="${el.dataset.p}"]` : `#talkList li[data-t="${el.dataset.t}"]`);
+      if (!li) return;
+      if (el.dataset.t != null && typeof selectPlace === 'function') selectPlace(el.dataset.t); // also its pin on the map (gadgets.js)
+      li.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      li.classList.add('co-active');
+      setTimeout(() => li.classList.remove('co-active'), 2600);
+    };
+    el.addEventListener('click', show);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } });
+  });
 
   svg.querySelectorAll('.wp').forEach((el) => {
     const k = el.dataset.k, span = svg.querySelector(`.span[data-k="${k}"]`);

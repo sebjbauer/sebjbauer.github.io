@@ -990,6 +990,12 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 5vw, 64px); }
 #profile .legend text { fill: var(--muted); font: 13px var(--sans); }
 #profile .legend .lg-job { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
 #profile .legend .lg-edu { fill: var(--bg); stroke: var(--edu); stroke-width: 2; stroke-linejoin: round; }
+/* a quiet row of dots above the years: papers (filled) and talks, posters and awards (rings) */
+#profile .dot { outline: none; }
+#profile .dot[tabindex] { cursor: pointer; }
+#profile .dot circle { fill: var(--muted); stroke: var(--muted); stroke-width: 1.2; opacity: .8; transition: opacity .2s; }
+#profile .dot.event circle { fill: var(--bg); }
+#profile .dot[tabindex]:hover circle, #profile .dot:focus-visible circle { fill: var(--accent); stroke: var(--accent); opacity: 1; }
 #eduList li { cursor: pointer; }
 #eduList li.active::after { background: var(--edu); border-color: var(--edu); }
 #eduList li.active .tl-years { color: var(--edu); }

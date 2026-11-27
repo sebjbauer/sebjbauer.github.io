@@ -4,7 +4,7 @@
 #      and looks up where the co-authors of those papers are (coauthors.json, for the map)
 #   3. builds the site with Jekyll, exactly like GitHub Pages does (respects _config.yml)
 #   4. stamps the stylesheet and scripts with a new version, and writes the CV content into the HTML
-#   5. opens the page in a real browser to check that every script runs
+#   5. opens the page in a real browser to check that every script runs, and takes the link-preview picture
 #   6. publishes everything together
 name: Build and publish the website
 
@@ -95,6 +95,29 @@ jobs:
             echo "::error::A script on the page stopped before its end (expected: script extras gadgets science). Not published."
             grep -i "uncaught\|error" /tmp/chrome.log | head -n 20 || true
             exit 1
+          fi
+
+      - name: Take a fresh link-preview picture (og-image.jpg), so it always shows the current name, position and place
+        run: | # never fails the build: without it the picture from the repository is published, as before
+          CHROME=$(command -v google-chrome || command -v chromium-browser || command -v chromium || true)
+          (sudo apt-get install -y -qq imagemagick) > /dev/null 2>&1 || true
+          IM=$(command -v magick || command -v convert || true)
+          if [ -z "$CHROME" ] || [ -z "$IM" ]; then echo "::warning::No Chrome or ImageMagick on the runner: the link-preview picture was not renewed"; exit 0; fi
+          python3 -m http.server 8124 --directory _site > /dev/null 2>&1 &
+          sleep 2
+          # the page's card view (?card): the summer landscape by day, with the name, the lines under it and the place.
+          # The window is taller than the card and the top 1200 x 630 is cut out, whatever the browser's own height is.
+          timeout 120 "$CHROME" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=1200,900 --virtual-time-budget=4000 \
+            --screenshot=/tmp/card.png "http://localhost:8124/index.html?card&sky=day&weather=clear&season=summer" > /dev/null 2>&1 || true
+          if [ -s /tmp/card.png ]; then "$IM" /tmp/card.png -crop 1200x630+0+0 +repage -quality 88 /tmp/og-image.jpg || true; fi
+          SIZE=$(file /tmp/og-image.jpg 2> /dev/null | grep -o '[0-9]\+ *x *[0-9]\+' | tail -n 1 | tr -d ' ' || true)
+          if [ "$SIZE" = "1200x630" ] && [ "$(stat -c %s /tmp/og-image.jpg)" -gt 30000 ]; then
+            cp /tmp/og-image.jpg _site/og-image.jpg
+            # a new address whenever the picture changes, so LinkedIn, WhatsApp and the others fetch it again
+            sed -i -E "s/og-image\.jpg\?v=[A-Za-z0-9-]*/og-image.jpg?v=$(md5sum /tmp/og-image.jpg | cut -c1-8)/g" _site/index.html
+            echo "New link-preview picture: $SIZE, $(stat -c %s /tmp/og-image.jpg) bytes"
+          else
+            echo "::warning::The link-preview picture could not be made (got: ${SIZE:-nothing}); the one from the repository is used"
           fi
 
       - uses: actions/upload-pages-artifact@v3
