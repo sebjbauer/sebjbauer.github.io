@@ -145,7 +145,7 @@
   </script>
   <!-- fonts come from this site (fonts/, declared in style.css); the main one is fetched early -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/familjen-grotesk-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=202611280130">
+  <link rel="stylesheet" href="style.css?v=202611280230">
 </head>
 <body>
 <a class="skip-link" href="#about">Skip to content</a>
@@ -297,6 +297,14 @@
     <path class="l-near" id="groundPath" d="M0 520 L0 430 C200 410 400 440 600 425 C760 412 860 440 960 446 L1440 446 L1440 520 Z"/>
     <path class="l-lake" d="M930 455 C1040 451 1300 451 1440 452.5 L1440 488 C1300 494 1040 492 930 476 Z"/>
     <clipPath id="lakeClip"><path d="M930 455 C1040 451 1300 451 1440 452.5 L1440 488 C1300 494 1040 492 930 476 Z"/></clipPath>
+    <!-- The far shore mirrored in the water: the trees by the lake (copied in by gadgets.js), the cottage and the
+         sauna, upside down and flattened. Clear on a calm day; the more wind, the fainter it gets and the more
+         streaks of water break it up (the real wind, gadgets.js). None on ice, in rain or in fog. -->
+    <g class="lake-refl" clip-path="url(#lakeClip)">
+      <g transform="translate(0 723.2) scale(1 -0.6)"><g id="reflTrees"></g><g id="reflLeafy"></g><use href="#sauna"/><use href="#stuga"/></g>
+      <path class="refl-ripples" d="M939 456.5h16M1023 456.5h17M1085 456.5h22M1211 456.5h30M1335 456.5h18M1431 456.5h20M934 461h18M1057 461h31M1185 461h30M1268 461h20M1372 461h29M965 466.5h16M1063 466.5h27M1166 466.5h18M1257 466.5h16M1378 466.5h31M942 473h32M1054 473h32M1185 473h24M1278 473h26M1375 473h17M963 480.5h15M1021 480.5h27M1107 480.5h25M1204 480.5h21M1335 480.5h18M1422 480.5h18"/>
+      <path class="refl-ripples more" d="M941 455h42M1007 455h40M1068 455h66M1144 455h29M1185 455h60M1267 455h36M1318 455h34M1370 455h28M1421 455h65M959 457.8h68M1036 457.8h39M1104 457.8h60M1181 457.8h68M1270 457.8h62M1347 457.8h34M1399 457.8h32M968 459.4h41M1017 459.4h28M1057 459.4h60M1133 459.4h39M1182 459.4h69M1269 459.4h35M1313 459.4h28M1353 459.4h56M1421 459.4h28M940 462.6h70M1021 462.6h49M1095 462.6h44M1169 462.6h47M1229 462.6h44M1282 462.6h45M1340 462.6h65M1431 462.6h48M940 464.4h37M989 464.4h36M1053 464.4h32M1094 464.4h67M1181 464.4h70M1268 464.4h66M1356 464.4h61M950 468.2h30M992 468.2h64M1085 468.2h67M1167 468.2h55M1247 468.2h54M1328 468.2h49M1399 468.2h56M967 470.6h68M1045 470.6h69M1143 470.6h55M1207 470.6h66M1283 470.6h69M1375 470.6h29M1415 470.6h54M960 475.2h67M1039 475.2h26M1094 475.2h27M1148 475.2h31M1205 475.2h60M1292 475.2h50M1370 475.2h35M1428 475.2h41M961 477.6h47M1027 477.6h27M1063 477.6h52M1134 477.6h64M1220 477.6h32M1268 477.6h60M1347 477.6h26M1400 477.6h62M952 483h43M1020 483h40M1073 483h47M1149 483h30M1190 483h53M1271 483h49M1337 483h64M1426 483h29M938 486h39M1004 486h45M1074 486h33M1134 486h34M1179 486h48M1243 486h50M1320 486h57M1386 486h40"/>
+    </g>
     <!-- ice creeping out from the shore after cold days (extras.js sets how far) -->
     <path class="shore-ice" clip-path="url(#lakeClip)" d="M930 455 C1040 451 1300 451 1440 452.5 L1440 488 C1300 494 1040 492 930 476 Z"/>
     <!-- cracks in the ice: a Voronoi pattern, drawn by science.js -->
@@ -360,7 +368,7 @@
       <path d="M1160 452.9 Q1161 451.3 1163.4 451.6 Q1164.6 452.3 1164 453.2 Z"/>
     </g>
     <path class="gravel" d="M1216 449.7 C1240 450.3 1272 450.2 1297 449.4"/>
-    <g class="stuga">
+    <g class="stuga" id="stuga">
       <rect x="1203" y="416" width="4" height="9" fill="#2A1A18"/>
       <rect x="1180" y="430" width="30" height="17" fill="#9E2B25"/>
       <path class="stuga-roof" d="M1175 431 L1195 417 L1215 431 Z" fill="#2A1A18"/>
@@ -369,7 +377,6 @@
       <rect class="win-frame" x="1182.8" y="434.2" width="6.8" height="6.4"/><rect class="win-glass" x="1183.4" y="434.8" width="5.6" height="5.2"/><rect class="window" x="1183.4" y="434.8" width="5.6" height="5.2"/><path class="win-bar" d="M1186.2 434.8 V440 M1183.4 437.4 H1189.0"/>
       <rect class="win-frame" x="1200.4" y="434.2" width="6.8" height="6.4"/><rect class="win-glass" x="1201.0" y="434.8" width="5.6" height="5.2"/><rect class="window" x="1201.0" y="434.8" width="5.6" height="5.2"/><path class="win-bar" d="M1203.8 434.8 V440 M1201.0 437.4 H1206.6"/>
       <rect class="door-frame" x="1191.9" y="432.9" width="6.2" height="13.5"/>
-      <rect x="1180" y="451.5" width="30" height="9" fill="#9E2B25" opacity=".22"/>
       <!-- firewood against the wall: it goes down over the winter and is restocked in autumn (gadgets.js) -->
       <g class="woodpile" id="woodpile"><circle class="log" cx="1212.30" cy="446.48" r=".72"/><circle class="log" cx="1213.76" cy="446.48" r=".72"/><circle class="log" cx="1215.22" cy="446.48" r=".72"/><circle class="log" cx="1216.68" cy="446.48" r=".72"/><circle class="log" cx="1218.14" cy="446.48" r=".72"/><circle class="log" cx="1213.03" cy="445.18" r=".72"/><circle class="log" cx="1214.49" cy="445.18" r=".72"/><circle class="log" cx="1215.95" cy="445.18" r=".72"/><circle class="log" cx="1217.41" cy="445.18" r=".72"/><circle class="log" cx="1212.30" cy="443.88" r=".72"/><circle class="log" cx="1213.76" cy="443.88" r=".72"/><circle class="log" cx="1215.22" cy="443.88" r=".72"/><circle class="log" cx="1216.68" cy="443.88" r=".72"/><circle class="log" cx="1218.14" cy="443.88" r=".72"/><circle class="log" cx="1213.03" cy="442.58" r=".72"/><circle class="log" cx="1214.49" cy="442.58" r=".72"/><circle class="log" cx="1215.95" cy="442.58" r=".72"/><circle class="log" cx="1217.41" cy="442.58" r=".72"/></g>
       <!-- the veranda: a wooden deck with a white railing, and a step down to the path -->
@@ -907,12 +914,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="notes.js?v=202611280130"></script>
+<script src="notes.js?v=202611280230"></script>
 <script src="cv-data.js?v=local"></script>
-<script src="render.js?v=202611280130"></script>
-<script src="script.js?v=202611280130"></script>
-<script src="extras.js?v=202611280130"></script>
-<script src="gadgets.js?v=202611280130"></script>
-<script src="science.js?v=202611280130"></script>
+<script src="render.js?v=202611280230"></script>
+<script src="script.js?v=202611280230"></script>
+<script src="extras.js?v=202611280230"></script>
+<script src="gadgets.js?v=202611280230"></script>
+<script src="science.js?v=202611280230"></script>
 </body>
 </html>

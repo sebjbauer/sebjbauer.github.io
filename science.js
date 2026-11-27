@@ -1114,6 +1114,7 @@ const BACKSTAGE = [
     ['chairlift and skier', show({ sky: 'day', season: 'winter', weather: 'frost' }, ski)],
   ]],
   ['On the lake', [
+    ['mirror on a calm lake', show({ sky: 'day', season: 'summer', weather: 'calm' })], ['mirror broken by wind', show({ sky: 'day', season: 'summer', weather: 'windy' })],
     ['ripples', show({ sky: 'day', season: 'summer', weather: 'clear' }, twoRipples)],
     ['glowing plankton', show({ sky: 'night', season: 'summer', weather: 'clear' }, twoRipples)],
     ['jumping fish', show({ sky: 'dusk', season: 'summer', weather: 'clear' }, () => fishJump(true))],
@@ -1220,7 +1221,7 @@ const BACKSTAGE_SPOTS = {
   cyclist: '#cyclist', triathlon: ['#swimmer', '#cyclist', '#runner'], 'roller skier': '#xc', 'cross-country skier': '#xc',
   moose: '#moose', 'cow on the road': '#cows', moo: '#cows', deer: '#deer', owl: '#owl', fireflies: 1240,
   'hot-air balloon': '#balloon', ufo: '#ufo', 'chairlift and skier': '#skier', 'iss pass': '#iss',
-  ripples: 1120, 'glowing plankton': 1120, 'jumping fish': 1080, ducks: '#ducks', 'night fishing': '#rowboat',
+  'mirror on a calm lake': 1200, 'mirror broken by wind': 1200, ripples: 1120, 'glowing plankton': 1120, 'jumping fish': 1080, ducks: '#ducks', 'night fishing': '#rowboat',
   orca: '#orca .orca-dir', 'field through the year': 754, 'ice skater': '#skater', 'ice hockey': 1080, beaver: '#beaver', 'ice from the shore': 1120, 'long shadows': 1230,
   'tent and campfire': '#camp', snowman: '#snowman', 'melting snowman': '#snowman', 'path lights': 1255,
   'swedish flag (6 june)': '#flagpole', 'austrian flag (26 october)': '#flagpole', 'stove and smoke': 1195,

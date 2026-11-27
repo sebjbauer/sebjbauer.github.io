@@ -138,6 +138,7 @@ All of this comes from Open-Meteo too (the weather and the air-quality service, 
 | **Wind gusts** | Rain, snow and leaves fly in bursts, as much stronger than the wind as the real gusts are. No balloon in gusts over 25 km/h. | `gusty` |
 | **Rain in the last quarter of an hour** | Lighter or heavier rain (0.7 to 1.8 times the usual number of drops). | `downpour` |
 | **Pollen** (alder, birch, grass, mugwort, olive, ragweed) | Fine yellow dust in the air by day, when the strongest of them is over about 60 grains/m³. | `pollen` |
+| **Wind speed** | The far shore is mirrored in the lake: the trees, the cottage and the sauna, clear up to 4 km/h of wind, fainter and broken up by streaks of water as it rises, hardly there from 26 km/h. None on ice, in rain or snow, or in fog. | `calm`, `windy` |
 | **Soil moisture** | The field is pale and dusty after dry weeks and dark when soaked; the puddle on the path stays after the rain while the ground is soaked. | `drought`, `soaked` |
 | **Sunshine of the last week** | The crop in the field is up to 15% ahead after a sunny week, behind after a grey one. | |
 | **Felt temperature** | The cyclist's and the cows' scarves go by what it feels like (wind chill), not the plain temperature. | |
@@ -505,6 +506,10 @@ Like a real shell: **Tab** completes commands and their options (`sky d` → Tab
 | `history` | The commands typed so far (also remembered between visits) |
 | `hej`, `servus` | Greetings back |
 | `rm -rf /` | "Avalanche warning. Permission denied." |
+
+## Dead links
+
+`cv/checklinks.py` opens every outside link the site shows (lab pages, theses, DOIs, profiles; from `cv.tex` and the pages themselves) and checks that the pictures the CV points to exist. On every push, dead links appear as warnings on the Action's run. Once a week (Monday morning) a separate job runs it strictly: if a link has died, that job fails and GitHub emails you; the website is published either way. Only a clear "gone" counts (the page answers 404 or 410, or the address no longer exists). Sites that refuse scripts (LinkedIn, for one) are listed as "could not be checked" and never count. If a link is reported dead but is fine, add it to `IGNORE` at the top of the script. Locally: `python3 cv/tex2web.py && python3 cv/checklinks.py`.
 
 ## Speed
 

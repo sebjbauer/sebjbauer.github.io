@@ -162,6 +162,7 @@ const WEATHER_PRESETS = {
   icing: { code: 0, cloud: 20, temp: -4, ice: 0.45 },          // a few cold days: ice creeping out from the shore
   windy: { code: 2, cloud: 40, temp: 6, wind: 28, windDir: 250 }, // strong westerly: smoke streams to the right
   sunny: { code: 0, cloud: 5, temp: 27, uv: 7.5 },              // high UV: the penguin wears sunglasses
+  calm: { code: 0, cloud: 5, temp: 17, wind: 1 },                              // a still lake: the far shore mirrored in it
   snowcover: { code: 1, cloud: 15, temp: -2, snowDepth: 0.15, freezing: 300 }, // snow lying on a clear day
   thaw: { code: 2, cloud: 40, temp: 6, snowDepth: 0, freezing: 1900 },         // no snow down here, the mountains white above 1600 m
   cirrus: { code: 1, cloud: 85, low: 0, mid: 5, high: 90, temp: 15 },          // thin high cloud: the sun shines through

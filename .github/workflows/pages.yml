@@ -13,7 +13,7 @@ on:
     branches: [main]
   workflow_dispatch: # also allows a manual run from the Actions tab
   schedule:
-    - cron: '0 5 * * 1' # every Monday morning, so new co-authors in OpenAlex show up on the map
+    - cron: '0 5 * * 1' # every Monday morning, so new co-authors in OpenAlex show up on the map, and dead links are noticed
 
 permissions:
   contents: read
@@ -47,6 +47,9 @@ jobs:
 
       - name: Read the CV into website data
         run: python3 cv/tex2web.py
+
+      - name: Check that the links on the site still work
+        run: python3 cv/checklinks.py # never fails the build: dead links show as warnings on this run (the weekly job below is the strict one)
 
       - name: Find where the co-authors are (OpenAlex)
         run: python3 cv/coauthors.py # never fails the build: without OpenAlex the map just stays hidden
@@ -121,6 +124,16 @@ jobs:
           fi
 
       - uses: actions/upload-pages-artifact@v3
+
+  # Once a week (and on a manual run): this job fails when a link on the website has died, so that GitHub
+  # sends an email about it. It is separate from the build: the website is published either way.
+  links:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the links on the site still work
+        run: python3 cv/tex2web.py && python3 cv/checklinks.py --strict
 
   deploy:
     needs: build

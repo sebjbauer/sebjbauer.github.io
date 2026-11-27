@@ -1145,6 +1145,29 @@ function buildFrontTrees() {
 new MutationObserver(buildFrontTrees).observe($('#trees'), { childList: true, attributes: true, attributeFilter: ['class'] });
 new MutationObserver(buildFrontTrees).observe($('#leafy'), { childList: true });
 buildFrontTrees();
+/* ---------------- the far shore mirrored in the lake ---------------- */
+// The trees that stand by the water are copied into the reflection (kept in step with the seasons and
+// the fractal forest, like the copy in front); the cottage and the sauna are mirrored in index.html.
+// How clear it is follows the real wind: a mirror up to 4 km/h, fainter and more broken up by streaks
+// of water as the wind rises, hardly there from 26 km/h. None on ice, in rain or snow, or in fog.
+const reflTrees = $('#reflTrees'), reflLeafy = $('#reflLeafy');
+function buildReflection() {
+  const byLake = (x) => x > 915;
+  reflTrees.replaceChildren(...[...$('#trees').children].filter((el) => { const b = el.getBBox(); return byLake(b.x + b.width / 2); }).map((el) => el.cloneNode(true)));
+  reflTrees.setAttribute('class', $('#trees').getAttribute('class') || '');
+  reflLeafy.replaceChildren(...[...$('#leafy').children].filter((el) => byLake(+(el.getAttribute('cx') ?? (+el.getAttribute('x') + 1.5)))).map((el) => el.cloneNode(true)));
+}
+new MutationObserver(buildReflection).observe($('#trees'), { childList: true, attributes: true, attributeFilter: ['class'] });
+new MutationObserver(buildReflection).observe($('#leafy'), { childList: true });
+buildReflection();
+function reflectionState() {
+  const wind = (simulated || weatherNow)?.wind ?? 5, still = Math.max(0, Math.min(1, 1 - (wind - 4) / 22));
+  const open = !live.frozen && !live.fog && !live.particle;
+  setVar('--refl-o', open ? (0.05 + 0.21 * still).toFixed(2) : '0'); // faint even on a still day: a hint of the shore, not a second picture
+  setVar('--ripple-o', (1 - still).toFixed(2));
+}
+skyHooks.push(reflectionState); reflectionState();
+
 const seat = (gx, gy, dir) => { // where the penguin sits for a tractor ground point (both drawn at the size for their depth)
   let y = gy - 4.5;
   for (let i = 0; i < 3; i++) y = gy - 4.5 * perspective(y);
