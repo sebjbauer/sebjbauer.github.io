@@ -72,7 +72,10 @@ const PHASES = {
 let forcedHour = null;
 let skyPlace = null, skyDate = null; // backstage: another place and day for the sun (e.g. a Stockholm midsummer night)
 // Live conditions, filled in by extras.js from real weather data
-const live = { overcast: 0, particle: null, fog: 0, frozen: false, ice: 0, windX: 0 };
+const live = { overcast: 0, particle: null, fog: 0, frozen: false, ice: 0, windX: 0,
+  // more from the real weather (extras.js): thin high cloud, haze, desert dust, gusts (as a factor of the
+  // wind), how hard it rains, pollen in the air, and the snow lying on the ground (metres; null = not known)
+  cirrus: 0, haze: 0, dust: 0, gustK: 1, amount: 1, pollen: 0, snowDepth: null, snowSet: false };
 const skyHooks = [];
 // Only touch the page when a value really changes: on phones every change restyles the whole landscape.
 const varCache = {};
@@ -177,6 +180,13 @@ function paintSky() {
     v.stars *= 1 - live.overcast; v.aurora *= 1 - live.overcast;
   }
   setVar('--cloud', mix(mix('#F7F8FA', '#9AA3AB', live.overcast), '#23272B', d));
+  // Saharan dust in the air turns the sky sandy, most of all near the horizon
+  if (live.dust > 0) {
+    const sand = mix('#DDB872', '#3A2E1C', d);
+    v.skyTop = mix(v.skyTop, sand, live.dust * 0.35); v.skyBot = mix(v.skyBot, sand, live.dust * 0.65);
+  }
+  // haze (poor visibility, or bad air): the far mountains fade into the sky, the hills in front a little
+  if (live.haze > 0) { v.far = mix(v.far, v.skyBot, live.haze * 0.7); v.mid = mix(v.mid, v.skyBot, live.haze * 0.3); }
   // A rainbow is a 42° circle around the point opposite the sun: only possible while the sun is lower
   // than 42°, and the lower the sun, the higher the arc (its top stands at 42° minus the sun's height).
   const sunAlt = sunT.alt(h);
@@ -185,7 +195,7 @@ function paintSky() {
   // behind clouds the sun disc fades: fully visible up to half cover, gone when it's overcast, raining or foggy
   setVar('--sun-o', (live.particle === 'rain' || live.particle === 'snow' || live.fog ? 0 : Math.max(0, Math.min(1, (0.95 - live.overcast) / 0.45))).toFixed(2));
   setVar('--fog', mix('#E6E9EC', '#1C1F22', d));
-  setVar('--fog-o', live.fog);
+  setVar('--fog-o', Math.max(live.fog, live.haze * 0.4).toFixed(2));
   setVar('--sky-top', v.skyTop); setVar('--sky-bot', v.skyBot);
   setVar('--far', v.far); setVar('--mid', v.mid);
   setVar('--snow', v.snow); setVar('--lake', v.lake);
@@ -285,9 +295,10 @@ function applyTheme(d) {
 }
 
 /* ---------------- seasons ---------------- */
-// ground: [day, night] colour of the foreground; null = same as the page (snow).
+// ground: [day, night] colour of the foreground without snow (winter: frost-bitten grass). With snow
+// lying, the ground is the colour of the page (white by day), in any season: see snowLying().
 const SEASONS = {
-  winter: { ground: null, leaves: [] },
+  winter: { ground: ['#B9B38C', '#12120D'], leaves: [] },
   spring: { ground: ['#A9CB86', '#0F150F'], leaves: ['#B5D98F', '#8FC06F', '#D3EBB4'] },
   summer: { ground: ['#86B061', '#0E140C'], leaves: ['#4F8A3A', '#6FA24E', '#3E7432'] },
   autumn: { ground: ['#CDAA70', '#15110C'], leaves: ['#D9642B', '#E8A33D', '#B8412A'] },
@@ -300,14 +311,26 @@ function currentSeason() {
   return m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn';
 }
 
+// Is there snow on the ground? From the real snow depth where I am (1 cm or more counts), in any month:
+// snow in November shows, and a green January stays green. Without that number (offline), and when a
+// season is previewed, winter simply means snow.
+function snowLying() {
+  if (live.snowSet) return live.snowDepth >= 0.01;                       // a previewed weather that says so
+  if (forcedSeason) return forcedSeason === 'winter';
+  return live.snowDepth != null ? live.snowDepth >= 0.01 : currentSeason() === 'winter';
+}
+
 function applySeason(d, bg) {
   const name = currentSeason(), season = SEASONS[name], root = document.documentElement, st = root.style;
   setData('season', name);
-  setVar('--ground', season.ground ? mix(season.ground[0], season.ground[1], d) : bg);
+  const snowy = snowLying();
+  setData('snow', snowy ? 'yes' : 'no');
+  setVar('--ground', snowy ? bg : mix(season.ground[0], season.ground[1], d));
   season.leaves.forEach((c, i) => setVar(`--leaf-${i + 1}`, mix(c, '#0C0C0C', d * 0.85)));
   setVar('--flower-o', (1 - d * 0.75).toFixed(2));
-  // real rain or snow wins over the seasonal decoration
-  weather.set(live.particle || { winter: 'snow', autumn: 'leaves', spring: 'petals', summer: d > 0.6 ? 'fireflies' : null }[name], season.leaves, d);
+  // real rain or snow wins over everything; then pollen, when a lot of it is in the air; then the seasonal decoration
+  const decoration = { winter: 'snow', autumn: 'leaves', spring: 'petals', summer: d > 0.6 ? 'fireflies' : null }[name];
+  weather.set(live.particle || (live.pollen > 0.5 && d < 0.6 ? 'pollen' : decoration), season.leaves, d, live.particle === 'rain' ? live.amount : 1);
 }
 
 /* ---------------- weather particles (rain, snow, leaves, petals, fireflies) ---------------- */
@@ -315,7 +338,11 @@ function applySeason(d, bg) {
 const weather = (() => {
   const cv = $('#weather'), ctx = cv.getContext('2d');
   let kind = null, parts = [], splashes = [], palette = [], visible = true, raf = 0, last = 0, W = 0, H = 0, night = 1;
-  const COUNTS = { snow: 110, leaves: 26, petals: 16, fireflies: 34, rain: 180, drizzle: 90 };
+  const COUNTS = { snow: 110, leaves: 26, petals: 16, fireflies: 34, rain: 180, drizzle: 90, pollen: 70 };
+  let amount = 1; // how hard it rains (0.7 … 1.8 times the usual number of drops)
+  // The wind across the picture right now: the steady wind, with a gust swelling up every few seconds
+  // (as strong as the real gusts are compared to the real wind, see live.gustK)
+  const windNow = (t) => live.windX * (1 + (live.gustK - 1) * Math.max(0, Math.sin(t / 2100)) ** 3 * (0.7 + 0.3 * Math.sin(t / 530)));
 
   function resize(force) {
     const w = cv.clientWidth, h = cv.clientHeight;
@@ -342,6 +369,8 @@ const weather = (() => {
       p.s = kind === 'leaves' ? 4 + Math.random() * 4 : 2.5 + Math.random() * 2;
       p.vy = 28 + Math.random() * 40; p.rot = Math.random() * 6; p.vr = (Math.random() - 0.5) * 3;
       p.c = kind === 'leaves' ? palette[Math.floor(Math.random() * palette.length)] : ['#F6C7D6', '#FFFFFF', '#F3B6CA'][Math.floor(Math.random() * 3)];
+    } else if (kind === 'pollen') {
+      p.r = 0.6 + Math.random() * 0.9; p.vy = 5 + Math.random() * 10;
     } else if (kind === 'fireflies') {
       p.y = H * (0.62 + Math.random() * 0.36); p.vx = (Math.random() - 0.5) * 18; p.vy = (Math.random() - 0.5) * 12;
       p.clock = Math.random(); p.rate = 1 / (1.7 + Math.random() * 0.4); // each has its own inner clock, one flash every ~2 s
@@ -355,7 +384,7 @@ const weather = (() => {
   // Rain slants with the real wind: the slope is the wind speed over the speed the drops fall at
   // (about 30 km/h for rain, 12 km/h for drizzle, which therefore slants much more).
   function drawRain(dt, t) {
-    const wind = Math.max(-0.8, Math.min(0.8, live.windX / (kind === 'rain' ? 30 : 12)));
+    const wind = Math.max(-0.8, Math.min(0.8, windNow(t) / (kind === 'rain' ? 30 : 12)));
     for (let z = 0; z < 3; z++) {
       ctx.beginPath();
       for (const p of parts) {
@@ -389,14 +418,25 @@ const weather = (() => {
     ctx.clearRect(0, 0, W, H);
     if (kind === 'rain' || kind === 'drizzle') drawRain(dt, t);
     else if (kind === 'snow') {
+      const wx = windNow(t);
       ctx.beginPath();
       for (const p of parts) {
         // snow falls slowly (about 4 km/h), so even a light wind carries it far sideways
-        p.y += p.vy * dt; p.x += (Math.sin(t / 1400 + p.phase) * 20 + p.vy * Math.max(-2.5, Math.min(2.5, live.windX / 8))) * dt;
+        p.y += p.vy * dt; p.x += (Math.sin(t / 1400 + p.phase) * 20 + p.vy * Math.max(-2.5, Math.min(2.5, wx / 8))) * dt;
         if (p.y > H + 10) spawn(p, false);
         ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, 6.29);
       }
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'; ctx.fill();
+    } else if (kind === 'pollen') {
+      // pollen: fine yellow dust that hardly falls and drifts wherever the air goes
+      const wx = windNow(t);
+      ctx.beginPath();
+      for (const p of parts) {
+        p.y += (p.vy + Math.sin(t / 1900 + p.phase) * 9) * dt; p.x += (Math.sin(t / 1300 + p.phase) * 14 + Math.max(-60, Math.min(60, wx * 4))) * dt;
+        if (p.y > H + 10 || p.x < -110 || p.x > W + 110) spawn(p, false);
+        ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, 6.29);
+      }
+      ctx.fillStyle = 'rgba(226, 204, 96, 0.7)'; ctx.fill();
     } else if (kind === 'fireflies') {
       // Synchronous fireflies (pulse-coupled oscillators, Mirollo & Strogatz 1990): each flash
       // nudges the inner clocks of nearby fireflies forward, so over a minute they fall into step.
@@ -421,8 +461,9 @@ const weather = (() => {
       }
       ctx.globalAlpha = 1;
     } else {
+      const wx = windNow(t);
       for (const p of parts) {
-        p.y += p.vy * dt; p.x += (Math.sin(t / 1400 + p.phase) * 50 + p.vy * Math.max(-2, Math.min(2, live.windX / 10))) * dt; p.rot += p.vr * dt; // leaves drift with the wind
+        p.y += p.vy * dt; p.x += (Math.sin(t / 1400 + p.phase) * 50 + p.vy * Math.max(-2, Math.min(2, wx / 10))) * dt; p.rot += p.vr * dt; // leaves drift with the wind
         if (p.y > H + 12) spawn(p, false);
         const a = p.rot + Math.sin(t / 700 + p.phase) * 0.6;
         ctx.setTransform(Math.cos(a) * cvScale, Math.sin(a) * cvScale, -Math.sin(a) * cvScale, Math.cos(a) * cvScale, p.x * cvScale, p.y * cvScale);
@@ -444,11 +485,11 @@ const weather = (() => {
   addEventListener('resize', () => { const before = W; resize(false); if (W !== before) { parts.forEach((p) => spawn(p, true)); restart(); } });
   resize(true);
   return {
-    set(next, colors = [], darkness = 1) {
+    set(next, colors = [], darkness = 1, howMuch = 1) {
       night = darkness;
-      if (next === kind && colors.join() === palette.join()) return;
-      kind = next; palette = colors;
-      const n = kind ? Math.round(COUNTS[kind] * (innerWidth < 760 ? 0.6 : 1)) : 0;
+      if (next === kind && colors.join() === palette.join() && howMuch === amount) return;
+      kind = next; palette = colors; amount = howMuch;
+      const n = kind ? Math.round(COUNTS[kind] * amount * (innerWidth < 760 ? 0.6 : 1)) : 0;
       parts = Array.from({ length: n }, () => spawn({}, true));
       splashes = [];
       restart();

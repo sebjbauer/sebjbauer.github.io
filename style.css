@@ -284,11 +284,11 @@ kbd {
 .road { stroke: var(--gravel); stroke-width: 5; }
 .road-grit { stroke: color-mix(in srgb, var(--gravel) 62%, #3A3020); stroke-width: .8; stroke-dasharray: .1 3.3 .1 5.9; stroke-dashoffset: 0; transform: translateY(-1.1px); }
 .road-grit.g2 { stroke: color-mix(in srgb, var(--gravel) 70%, #FFFFFF); stroke-dasharray: .1 4.6 .1 2.7; transform: translateY(1.2px); }
-/* winter: ploughed, with snow banks along both sides */
+/* snow on the ground: ploughed, with snow banks along both sides */
 .road-bank { display: none; }
-[data-season="winter"] .road-bank { display: inline; stroke: color-mix(in srgb, var(--ground, #FFFFFF) 80%, #7D93A6); stroke-width: 10.4; }
-[data-season="winter"] .road-edge { stroke: color-mix(in srgb, var(--ground, #FFFFFF) 70%, #FFFFFF); stroke-width: 8.6; }
-[data-season="winter"] .road { stroke: color-mix(in srgb, var(--gravel) 60%, #E8ECEF); }
+[data-snow="yes"] .road-bank { display: inline; stroke: color-mix(in srgb, var(--ground, #FFFFFF) 80%, #7D93A6); stroke-width: 10.4; }
+[data-snow="yes"] .road-edge { stroke: color-mix(in srgb, var(--ground, #FFFFFF) 70%, #FFFFFF); stroke-width: 8.6; }
+[data-snow="yes"] .road { stroke: color-mix(in srgb, var(--gravel) 60%, #E8ECEF); }
 /* autumn: fallen leaves on the road */
 .road-leaves { display: none; stroke-width: 1.3; }
 [data-season="autumn"] .road-leaves { display: inline; stroke: #D2691E; stroke-dasharray: .1 17 .1 31; transform: translateY(-.8px); }
@@ -302,7 +302,7 @@ kbd {
 [data-frozen="yes"] .ramp.wet-part { opacity: .25; }
 .ladder { fill: none; stroke: #8E9296; stroke-width: .45; stroke-linecap: round; }
 .bb-hull { fill: #5C3E27; } .bb-rim { stroke: #8A6441; stroke-width: .6; stroke-linecap: round; }
-[data-season="winter"] .bb-hull { fill: color-mix(in srgb, #5C3E27 70%, #FFFFFF); }
+[data-snow="yes"] .bb-hull { fill: color-mix(in srgb, #5C3E27 70%, #FFFFFF); }
 /* tracks in the snow */
 .tracks { fill: none; stroke: rgba(90, 80, 70, .35); stroke-width: .5; opacity: 0; transition: opacity 20s linear; pointer-events: none; }
 .tracks.on { opacity: 1; transition: opacity .4s; }
@@ -337,15 +337,15 @@ kbd {
 .rocks .dark { fill: #767D82; }
 [data-daylight="no"] .rocks path { fill: #3C4146; }
 [data-daylight="no"] .rocks .dark { fill: #2E3236; }
-[data-season="winter"] .rocks path { fill: #DCE2E7; }
+[data-snow="yes"] .rocks path { fill: #DCE2E7; }
 .shadows path { fill: var(--shadow-col, #1E2A20); opacity: var(--shadow-o, 0); }
 .shadows.on-water { opacity: .5; }
-[data-season="winter"] .shadows path { fill: #4A5F80; } /* bluish on snow */
+[data-snow="yes"] .shadows path { fill: #4A5F80; } /* bluish on snow */
 #shSnowman { display: none; } .snowman-shadow #shSnowman { display: inline; }
 .gravel { fill: none; stroke: #CDBF9E; stroke-width: 1.3; stroke-linecap: round; opacity: .75; }
 [data-daylight="no"] .gravel { stroke: #4A443A; }
-[data-season="winter"] .gravel { stroke: #B3AEA4; opacity: .8; } /* shovelled: a trodden, gravelly track through the snow */
-[data-season="winter"][data-daylight="no"] .gravel { stroke: #5A5650; }
+[data-snow="yes"] .gravel { stroke: #B3AEA4; opacity: .8; } /* shovelled: a trodden, gravelly track through the snow */
+[data-snow="yes"][data-daylight="no"] .gravel { stroke: #5A5650; }
 .deck { fill: #8C7652; }
 .deck-edge { fill: none; stroke: #5E4E36; stroke-width: .8; }
 .rail { fill: none; stroke: #F3EEE6; stroke-width: .7; stroke-linecap: round; }
@@ -547,7 +547,7 @@ kbd {
 /* mountain hut and chairlift */
 .hut-wall { fill: #7A5436; } .hut-roof { fill: #3B2A20; } .hut-base { fill: var(--far); transition: fill 1.5s; }
 .hut-window { fill: #F4C95D; opacity: var(--window); }
-[data-season="winter"] .hut-roof { fill: #EEF2F5; }
+[data-hutsnow="yes"] .hut-roof { fill: #EEF2F5; }
 .lift { display: none; }
 [data-season="winter"] .lift { display: inline; }
 .lift-cable { fill: none; stroke: #2E3338; stroke-width: .35; }
@@ -559,7 +559,7 @@ kbd {
 .sauna-roof { fill: #2A1E17; } .sauna-door { fill: #2E2018; } .sauna-pipe { fill: #5E6368; }
 .sauna-window { fill: #3A2A1E; }
 .sauna.on .sauna-window { fill: #FFB561; }
-[data-season="winter"] .sauna-roof { fill: #EEF2F5; }
+[data-snow="yes"] .sauna-roof { fill: #EEF2F5; }
 [data-daylight="no"] .sauna-wall { fill: #3A281B; }
 .sauna-smoke { display: none; }
 .sauna-smoke.on { display: inline; }
@@ -627,7 +627,10 @@ kbd {
 .field-soil { fill: color-mix(in srgb, #6E4B2D 52%, var(--ground, #86B061)); stroke: color-mix(in srgb, #4F7A34 30%, var(--ground, #86B061)); stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
 .field-soil.straw { fill: color-mix(in srgb, #D8BE80 70%, var(--ground, #86B061)); }
 .field-furrow { fill: none; stroke: color-mix(in srgb, #3F2A18 50%, var(--ground, #86B061)); stroke-linecap: round; }
-[data-season="winter"] .field-soil { fill: color-mix(in srgb, #8C7A66 18%, var(--ground)); } [data-season="winter"] .field-furrow { stroke: color-mix(in srgb, #6E6458 25%, var(--ground)); }
+/* the top of the soil from the real weather: pale and dusty after dry weeks, dark when soaked */
+[data-soil="dry"] .field-soil:not(.straw) { fill: color-mix(in srgb, #B39468 58%, var(--ground, #86B061)); } [data-soil="dry"] .field-furrow { stroke: color-mix(in srgb, #7A5E3C 45%, var(--ground, #86B061)); }
+[data-soil="wet"] .field-soil:not(.straw) { fill: color-mix(in srgb, #4A311D 60%, var(--ground, #86B061)); }
+[data-snow="yes"] .field-soil { fill: color-mix(in srgb, #8C7A66 18%, var(--ground)); } [data-snow="yes"] .field-furrow { stroke: color-mix(in srgb, #6E6458 25%, var(--ground)); }
 .field-sprout { fill: none; stroke: color-mix(in srgb, #79B04A 85%, var(--ground, #86B061)); stroke-linecap: round; stroke-dasharray: .01 2.2; }
 .field-crop path { fill: none; stroke: color-mix(in srgb, var(--crop) 82%, var(--ground, #86B061)); stroke-linecap: round; }
 .field-stubble { fill: none; stroke: color-mix(in srgb, #9A7F45 70%, var(--ground, #86B061)); stroke-width: .25; }
@@ -689,7 +692,7 @@ kbd {
 .bl-cache path { stroke: #4A3626; }
 .bl-cache, .bl-snow, .bl-steam { display: none; }
 .beaver-lodge.cache .bl-cache { display: inline; }
-[data-season="winter"] .bl-snow { display: inline; } .bl-snow { fill: var(--snow); }
+[data-snow="yes"] .bl-snow { display: inline; } .bl-snow { fill: var(--snow); }
 [data-lodgesteam="yes"] .bl-steam { display: inline; } .bl-steam { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: .3; stroke-linecap: round; }
 .beaver { display: none; }
 .beaver.out { display: inline; }
@@ -792,6 +795,30 @@ kbd {
 .pg-ripple { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: .8; opacity: 0; }
 
 /* ---------- live weather ---------- */
+/* snow lying on the ground (the real snow depth, in any month): roofs turn white, no flowers */
+[data-snow="yes"] .stuga-roof, [data-snow="yes"] .barn-roof { fill: #EEF2F5; }
+[data-snow="yes"][data-daylight="no"] .stuga-roof, [data-snow="yes"][data-daylight="no"] .barn-roof, [data-snow="yes"][data-daylight="no"] .sauna-roof { fill: #8E99A3; }
+[data-snow="yes"] #flowers { display: none; }
+/* the snow line on the mountains: everything above it is white (extras.js moves it with the freezing level) */
+.l-snowline { fill: var(--snow); opacity: .93; transition: fill 1.5s; }
+[data-daylight="no"] .l-snowline { opacity: .4; } /* at night the snow only glimmers */
+/* thin, high cloud: streaks of cirrus that the sun and stars shine through */
+.highsky { pointer-events: none; }
+.cirrus { opacity: var(--cirrus-o, 0); transition: opacity 3s; }
+.cirrus path { fill: none; stroke: var(--cloud); stroke-linecap: round; opacity: .55; transition: stroke 1.5s; }
+/* a thundercloud towering up behind the hills while the air is charged for a storm */
+.cb { opacity: 0; transition: opacity 4s; }
+[data-cb="yes"] .cb { opacity: .92; }
+.cb ellipse, .cb path { fill: var(--cloud); transition: fill 1.5s; }
+.cb .cb-shade { fill: color-mix(in srgb, var(--cloud) 78%, #55606B); }
+/* mist lying on the lake on calm, damp mornings */
+.lake-mist { opacity: 0; transition: opacity 5s; }
+[data-mist="yes"] .lake-mist { opacity: 1; }
+.lake-mist ellipse { fill: var(--fog); opacity: .5; }
+.lake-mist .m2 { opacity: .34; }
+[data-mist="yes"] .lake-mist g { animation: mist-drift 46s ease-in-out infinite alternate; }
+[data-mist="yes"] .lake-mist g + g { animation-duration: 63s; animation-direction: alternate-reverse; }
+@keyframes mist-drift { from { transform: translateX(-16px); } to { transform: translateX(18px); } }
 #clouds { overflow: visible; opacity: var(--clouds-o, 0); transition: opacity 3s; will-change: transform; animation: drift 160s linear infinite alternate; }
 [data-cloudy="no"] #clouds { visibility: hidden; animation-play-state: paused; }
 #clouds ellipse { fill: var(--cloud); transition: fill 1.5s; }

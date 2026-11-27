@@ -754,7 +754,7 @@ const pathSnow = $('#pathSnow');
 let pathSnowPreview = false;
 const pathLen = pathSnow.getTotalLength();
 const snowyPath = () => pathSnowPreview || (((simulated || weatherNow)?.snow24 ?? 0) >= 1 && store.get('shoveled') !== today()
-  && (currentSeason() === 'winter' || live.particle === 'snow' || ((simulated || weatherNow)?.temp ?? 5) <= 2));
+  && (snowLying() || live.particle === 'snow' || ((simulated || weatherNow)?.temp ?? 5) <= 2));
 const cleared = (x) => { pathSnow.style.strokeDasharray = `0 ${(Math.min(1, Math.max(0, (x - 1216) / 81)) * pathLen).toFixed(1)} ${pathLen.toFixed(1)}`; };
 const shovelTo = (x0, x1) => (k) => cleared(x0 + (x1 - x0) * k);
 skyHooks.push(() => { setData('pathsnow', snowyPath() ? 'yes' : 'no'); });
@@ -778,7 +778,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const printsG = document.createElementNS(SVGNS, 'g'), tracksG = document.createElementNS(SVGNS, 'g');
 printsG.setAttribute('class', 'prints'); tracksG.setAttribute('class', 'prints animal-tracks');
 pathSnow.after(tracksG, printsG);
-const snowGround = () => currentSeason() === 'winter';
+const snowGround = () => snowLying(); // snow on the ground (the real snow depth, see script.js)
 const onPath = (x, y) => x >= 1216 && x <= 1297 && y >= 448.9;
 const snowAt = (x, y) => snowGround() && y <= 451.6 && !(x > 1171 && x < 1217.5 && y < 449.8) && (!onPath(x, y) || snowyPath());
 let lastPrint = null, printFoot = 0, trackPreview = false;
@@ -1054,7 +1054,7 @@ function farmPlan() { // { state, grow, job }: how the field looks now, and the 
   if (md < 325) return { state: 'furrows', job: null };
   if (md <= 420) return jobDone('sow') ? { state: 'sown', job: null } : { state: 'furrows', job: 'sow' };
   if (md < 501) return { state: 'sown', job: null };
-  if (md < 720) { const [m, d] = [Math.floor(md / 100), md % 100]; return { state: 'growing', grow: Math.min(1, ((m - 5) * 30.5 + d) / 80), job: 'tend' }; }
+  if (md < 720) { const [m, d] = [Math.floor(md / 100), md % 100]; const sunny = 0.85 + 0.3 * ((simulated || weatherNow)?.sunFrac ?? 0.5); /* a sunny week: up to 15% ahead; a grey one: behind */ return { state: 'growing', grow: Math.min(1, ((m - 5) * 30.5 + d) / 80 * sunny), job: 'tend' }; }
   if (md <= 810) return jobDone('harvest') ? { state: 'stubble', job: null } : { state: 'ripe', job: 'harvest' };
   if (md < 915) return { state: 'stubble', job: null };
   if (md <= 1015) return jobDone('plough') ? { state: 'furrows', job: null } : { state: 'stubble', job: 'plough' };
@@ -1510,7 +1510,7 @@ const selfieOuting = (force = false) => goOut('penguinSelfie', penguinSelfie, { 
 
 // rain poncho, woolly hat and scarf, or sunglasses, from the real weather in Vienna
 function cyclistGear() {
-  const temp = weatherNow?.temp;
+  const w = simulated || weatherNow, temp = w?.feels ?? w?.temp; // what it feels like on a bike (wind chill)
   if (live.particle === 'rain' || live.particle === 'drizzle') return 'rain';
   if (live.particle === 'snow' || (temp != null && temp < 5)) return 'cold';
   if (temp != null && temp >= 24 && live.overcast < 0.4 && lastSky.d < 0.5) return 'sun';
@@ -1524,7 +1524,7 @@ let roadBusy = false;
 // Move a figure along the valley road. The road ends at the lake, so by default a figure comes in
 // from the left edge, turns around at the end of the road and leaves the way it came (out of the
 // frame). reverse: start at the lake end and head left, without coming back.
-const snowyRoad = () => currentSeason() === 'winter' || live.particle === 'snow' || live.frozen;
+const snowyRoad = () => snowLying() || live.particle === 'snow';
 let tracksFade = 0;
 function alongRoad(el, { reverse = false, back = !reverse, speed = 70, onStep, tracks = false } = {}) {
   const len = road.getTotalLength();
@@ -1714,7 +1714,7 @@ const xc = $('#xc');
 async function xcSki(force = false) {
   if (roadBusy || riding || tri || cowOnTheRoad() || (!force && (lastSky.d > 0.5 || !heroVisible())) || reduceMotion) return;
   roadBusy = true;
-  const snow = currentSeason() === 'winter' || live.particle === 'snow' || live.frozen;
+  const snow = snowyRoad();
   xc.classList.toggle('snow', snow);
   xc.classList.add('out');
   await alongRoad(xc, { speed: snow ? 48 : 60, onStep: (t) => skiPose(xc, t), tracks: true });
@@ -1748,7 +1748,7 @@ const balloon = $('#balloon');
 function flyBalloon(force = false) {
   const w = simulated || weatherNow, { h, sunT } = lastSky;
   const goodHour = sunT && ((h > sunT.rise && h < sunT.rise + 3) || (h > sunT.set - 3 && h < sunT.set - 0.3));
-  const goodWeather = (w?.wind ?? 0) < 12 && live.overcast < 0.7 && !live.particle && live.fog < 0.3;
+  const goodWeather = (w?.wind ?? 0) < 12 && (w?.gust ?? 0) < 25 && live.overcast < 0.7 && !live.particle && live.fog < 0.3;
   if (balloon.classList.contains('fly') || reduceMotion || (!force && (currentSeason() === 'winter' || !goodHour || !goodWeather || !heroVisible()))) return;
   // it can only go where the wind takes it: to the right in a westerly, to the left in an easterly,
   // and the faster the wind, the quicker it crosses (in near calm, either way, slowly)
@@ -2263,7 +2263,7 @@ setInterval(() => {
   if (on && !cowRaf) { cowLast = 0; cowRaf = requestAnimationFrame(cowStep); }
   if (!on && cowRaf) stopCows();
 }, 1000);
-const cowWeather = () => cowsEl.classList.toggle('cold', currentSeason() === 'winter' || live.frozen || ((simulated || weatherNow)?.temp ?? 10) < 3);
+const cowWeather = () => { const w = simulated || weatherNow; cowsEl.classList.toggle('cold', snowLying() || live.frozen || (w?.feels ?? w?.temp ?? (currentSeason() === 'winter' ? 0 : 10)) < 3); };
 skyHooks.push(cowWeather);
 cowWeather();
 
@@ -2418,7 +2418,8 @@ rowboat.querySelector('.hit').addEventListener('click', () => {
 skyHooks.push(({ d }) => setVar('--gravel-sky', mix('#C9C2B2', '#34302A', Math.min(1, d * 1.1))));
 if (lastSky.sunT) setVar('--gravel-sky', mix('#C9C2B2', '#34302A', Math.min(1, lastSky.d * 1.1)));
 const puddle = $('.puddle');
-const puddleState = () => { puddle.classList.toggle('wet', rainy() && !live.frozen); setData('wet', rainy() && !live.frozen ? 'yes' : 'no'); };
+// (the puddle also stays a while after the rain, as long as the ground is still soaked)
+const puddleState = () => { const w = simulated || weatherNow, wet = (rainy() || (!!w?.recentRain && (w.soil ?? 0) > 0.38 && !live.particle)) && !live.frozen && !snowLying(); puddle.classList.toggle('wet', wet); setData('wet', wet ? 'yes' : 'no'); };
 skyHooks.push(puddleState);
 puddleState();
 boatState();
@@ -2599,14 +2600,14 @@ function snowmanStage() {
   const temp = (simulated || weatherNow)?.temp ?? 0;
   let stage = snowBuilt, melting = temp > 2;
   if (snowPreview) ({ stage, melting } = snowPreview);
-  const show = snowPreview || (currentSeason() === 'winter' && temp <= 8 && stage > 0);
+  const show = snowPreview || (temp <= 8 && stage > 0);
   snowman.classList.toggle('show', !!show);
   snowman.classList.toggle('melting', !!melting);
   snowParts.forEach((el) => { el.style.display = +el.dataset.stage <= stage ? '' : 'none'; });
 }
 skyHooks.push(snowmanStage);
 snowmanStage();
-const snowWeather = () => currentSeason() === 'winter' && ((simulated || weatherNow)?.temp ?? 5) <= 2 && !live.particle || live.particle === 'snow';
+const snowWeather = () => snowLying() && ((simulated || weatherNow)?.temp ?? 5) <= 2 && !live.particle || live.particle === 'snow';
 const built = (n) => (k, pg) => { if (k >= 1) { snowBuilt = n; pg.classList.remove('rolling'); snowmanStage(); } };
 const rollBall = (r0, r1) => (k, pg) => { // the snowball grows as it rolls, just in front of the penguin
   const r = r0 + (r1 - r0) * k, ball = pg.querySelector('.pg-snowball');

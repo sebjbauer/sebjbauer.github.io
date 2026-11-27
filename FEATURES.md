@@ -122,6 +122,29 @@ Checked every 15 minutes (free Open-Meteo service, no key needed).
 
 Real rain or snow replaces the seasonal leaves or petals.
 
+### More from the real weather (added November 2026)
+
+All of this comes from Open-Meteo too (the weather and the air-quality service, both free), is refreshed every 15 minutes, and can be previewed with `?weather=…` or the terminal's `weather …`. The terminal's plain `weather` lists every number.
+
+| What is measured | What you see | Preview |
+|---|---|---|
+| **Snow depth** | With 1 cm or more of snow lying, the ground is white, the roofs are snowy, the road is ploughed, skis and footprints leave tracks, in any month. Without snow the ground is bare, also in winter (frost-bitten grass). Offline, or when a season is previewed, winter simply means snow. | `snowcover`, `thaw` |
+| **Freezing level** (average of the last day) | The snow line on the mountains: white down to about 300 m below it; white everywhere when snow lies in the valley. The peaks keep their caps all year. | `thaw` |
+| **Cloud cover by height** | Thin high cloud is drawn as streaks of cirrus and only counts half: the sun, moon and stars shine through it. Low and middle cloud are the heaps of cloud, as before. | `cirrus` |
+| **Visibility** and **air quality** | Haze: the far mountains fade into the sky (under 20 km of visibility, or an air quality index over 60). | `haze` |
+| **Saharan dust** | A sandy sky, most of all near the horizon. | `dust` |
+| **Dew point** and wind | Mist on the lake on calm, damp mornings (two hours before sunrise to two and a half after). | `mist` |
+| **Storm energy (CAPE)** | A thundercloud towers up behind the hills while storms can build (over 1000 J/kg), until one breaks. | `sultry` |
+| **Wind gusts** | Rain, snow and leaves fly in bursts, as much stronger than the wind as the real gusts are. No balloon in gusts over 25 km/h. | `gusty` |
+| **Rain in the last quarter of an hour** | Lighter or heavier rain (0.7 to 1.8 times the usual number of drops). | `downpour` |
+| **Pollen** (alder, birch, grass, mugwort, olive, ragweed) | Fine yellow dust in the air by day, when the strongest of them is over about 60 grains/m³. | `pollen` |
+| **Soil moisture** | The field is pale and dusty after dry weeks and dark when soaked; the puddle on the path stays after the rain while the ground is soaked. | `drought`, `soaked` |
+| **Sunshine of the last week** | The crop in the field is up to 15% ahead after a sunny week, behind after a grey one. | |
+| **Felt temperature** | The cyclist's and the cows' scarves go by what it feels like (wind chill), not the plain temperature. | |
+| **Air pressure** | Only in the terminal: the value, and whether it is rising or falling. | |
+
+The page also remembers the last weather it saw (for half an hour), so a returning visitor's scene doesn't start clear and change a moment later.
+
 ## Seasons
 
 Based on the date in Vienna.

@@ -145,7 +145,7 @@
   </script>
   <!-- fonts come from this site (fonts/, declared in style.css); the main one is fetched early -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/familjen-grotesk-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=202611272300">
+  <link rel="stylesheet" href="style.css?v=202611280020">
 </head>
 <body>
 <a class="skip-link" href="#about">Skip to content</a>
@@ -206,6 +206,23 @@
     <g class="drift d3 heavy"><ellipse cx="60" cy="230" rx="140" ry="26"/><ellipse cx="1400" cy="60" rx="140" ry="28"/></g>
   </svg>
 
+  <!-- high in the sky, from the real weather: streaks of cirrus when there is thin high cloud, and a
+       thundercloud building up behind the hills when the air is charged for a storm (extras.js) -->
+  <svg class="sky-layer highsky" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <g class="cirrus">
+      <path stroke-width="5" d="M60 96 C180 70 300 78 430 52"/><path stroke-width="3" d="M150 122 C250 104 330 108 420 90"/>
+      <path stroke-width="6" d="M520 150 C660 118 800 126 960 92"/><path stroke-width="3" d="M610 176 C720 158 800 160 900 142"/><path stroke-width="2.5" d="M700 110 C790 94 850 96 930 80"/>
+      <path stroke-width="5" d="M1010 70 C1120 46 1230 52 1350 28"/><path stroke-width="3" d="M1090 118 C1200 98 1290 102 1400 82"/><path stroke-width="4" d="M260 206 C380 184 480 190 600 164"/>
+      <path stroke-width="3" d="M1160 196 C1250 180 1330 182 1420 166"/>
+    </g>
+    <g class="cb" transform="translate(-210 128)">
+      <path class="cb-shade" d="M1040 300 Q1020 262 1062 250 Q1048 212 1094 204 Q1088 160 1136 150 L1250 150 Q1290 166 1282 204 Q1326 214 1312 252 Q1352 266 1332 300 Z"/>
+      <ellipse cx="1090" cy="262" rx="46" ry="30"/><ellipse cx="1150" cy="236" rx="56" ry="40"/><ellipse cx="1226" cy="246" rx="54" ry="36"/><ellipse cx="1284" cy="270" rx="44" ry="26"/>
+      <ellipse cx="1128" cy="192" rx="42" ry="34"/><ellipse cx="1196" cy="182" rx="50" ry="38"/><ellipse cx="1166" cy="150" rx="40" ry="26"/>
+      <path d="M1066 136 Q1170 108 1300 134 Q1318 146 1296 154 L1076 154 Q1052 148 1066 136 Z"/>
+    </g>
+  </svg>
+
   <!-- rainbow after rain, behind the mountains -->
   <svg class="sky-layer rainbow" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
     <g fill="none" stroke-width="8">
@@ -249,6 +266,10 @@
   <svg class="landscape" id="landscape" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <!-- far range: sharp Alps (left) flattening into Swedish fjäll (right) -->
     <path class="l-far" d="M0 520 L0 300 L90 232 L150 270 L240 150 L300 210 L350 180 L430 120 L520 230 L600 200 L680 262 L760 252 L860 272 C960 244 1040 232 1120 250 C1200 266 1280 236 1360 246 L1440 252 L1440 520 Z"/>
+    <!-- snow on the mountains down to the snow line: the same outline, cut off below a jagged edge that
+         extras.js moves up and down with the real freezing level (the three peaks keep their caps all year) -->
+    <clipPath id="snowlineClip"><path id="snowlinePath" d=""/></clipPath>
+    <path class="l-snowline" clip-path="url(#snowlineClip)" d="M0 520 L0 300 L90 232 L150 270 L240 150 L300 210 L350 180 L430 120 L520 230 L600 200 L680 262 L760 252 L860 272 C960 244 1040 232 1120 250 C1200 266 1280 236 1360 246 L1440 252 L1440 520 Z"/>
     <path class="l-snow" d="M430 120 L390 150 L405 146 L418 156 L432 147 L445 155 L454 150 Z"/>
     <path class="l-snow" d="M240 150 L221 175 L233 171 L243 180 L254 172 L265 175 Z"/>
     <path class="l-snow" d="M90 232 L76 243 L86 241 L94 247 L102 241 Z"/>
@@ -342,7 +363,7 @@
     <g class="stuga">
       <rect x="1203" y="416" width="4" height="9" fill="#2A1A18"/>
       <rect x="1180" y="430" width="30" height="17" fill="#9E2B25"/>
-      <path d="M1175 431 L1195 417 L1215 431 Z" fill="#2A1A18"/>
+      <path class="stuga-roof" d="M1175 431 L1195 417 L1215 431 Z" fill="#2A1A18"/>
       <path d="M1180 430 V447 M1210 430 V447" stroke="#F3EEE6" stroke-width="1.5"/>
       <!-- two windows and the front door (its door leaf, which opens, is in the fx layer) -->
       <rect class="win-frame" x="1182.8" y="434.2" width="6.8" height="6.4"/><rect class="win-glass" x="1183.4" y="434.8" width="5.6" height="5.2"/><rect class="window" x="1183.4" y="434.8" width="5.6" height="5.2"/><path class="win-bar" d="M1186.2 434.8 V440 M1183.4 437.4 H1189.0"/>
@@ -703,6 +724,11 @@
     <!-- (a gap at the beaver lodge, and only down to y 447, so the lodge on the shore stays in front) -->
     <defs><clipPath id="frontClip" clipPathUnits="userSpaceOnUse"><rect x="924" y="370" width="140" height="77"/><rect x="1094" y="370" width="68" height="77"/></clipPath></defs>
     <g clip-path="url(#frontClip)"><g id="frontTrees"></g><g id="frontLeafy"></g></g>
+    <!-- mist on the lake on calm, damp mornings (extras.js): over everything on the water, behind the near bank -->
+    <g class="lake-mist" clip-path="url(#lakeClip)">
+      <g><ellipse cx="1010" cy="462" rx="74" ry="5.5"/><ellipse class="m2" cx="1180" cy="471" rx="96" ry="6.5"/><ellipse cx="1370" cy="464" rx="70" ry="5"/></g>
+      <g><ellipse class="m2" cx="1090" cy="479" rx="110" ry="7"/><ellipse cx="1290" cy="483" rx="90" ry="6"/><ellipse class="m2" cx="1000" cy="473" rx="60" ry="4.5"/></g>
+    </g>
     <!-- the near bank of the lake once more: reflections and splashes on the water end at the grass -->
     <path class="l-near" d="M900 486 C1100 481 1300 490 1440 485 L1440 520 L900 520 Z"/>
     <!-- the veranda railing and the path lamps once more, each shown only while the penguin is behind it (on the deck, on the path, by the forest edge) -->
@@ -881,12 +907,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="notes.js?v=202611272300"></script>
+<script src="notes.js?v=202611280020"></script>
 <script src="cv-data.js?v=local"></script>
-<script src="render.js?v=202611272300"></script>
-<script src="script.js?v=202611272300"></script>
-<script src="extras.js?v=202611272300"></script>
-<script src="gadgets.js?v=202611272300"></script>
-<script src="science.js?v=202611272300"></script>
+<script src="render.js?v=202611280020"></script>
+<script src="script.js?v=202611280020"></script>
+<script src="extras.js?v=202611280020"></script>
+<script src="gadgets.js?v=202611280020"></script>
+<script src="science.js?v=202611280020"></script>
 </body>
 </html>

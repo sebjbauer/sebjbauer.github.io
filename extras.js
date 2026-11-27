@@ -154,20 +154,49 @@ const WEATHER_NAMES = { 0: 'clear sky', 1: 'mostly clear', 2: 'partly cloudy', 3
   85: 'snow showers', 86: 'heavy snow showers', 95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with hail' };
 // Fake conditions for previewing: ?weather=rain or the terminal's "weather rain"
 const WEATHER_PRESETS = {
-  clear: { code: 0, cloud: 0, temp: 14 }, cloudy: { code: 3, cloud: 90, temp: 11 }, rain: { code: 63, cloud: 100, temp: 9 },
-  drizzle: { code: 53, cloud: 95, temp: 10 }, snow: { code: 73, cloud: 100, temp: -3 }, storm: { code: 95, cloud: 100, temp: 18 },
+  clear: { code: 0, cloud: 0, temp: 14 }, cloudy: { code: 3, cloud: 90, temp: 11 }, rain: { code: 63, cloud: 100, temp: 9, rain: 0.6 },
+  drizzle: { code: 53, cloud: 95, temp: 10 }, snow: { code: 73, cloud: 100, temp: -3, snowDepth: 0.12 }, storm: { code: 95, cloud: 100, temp: 18, rain: 2.4 },
   fog: { code: 45, cloud: 60, temp: 4 }, frost: { code: 0, cloud: 10, temp: -6 },
   rainbow: { code: 1, cloud: 35, temp: 16, recentRain: true },
   forecast: { code: 3, cloud: 80, temp: 12, rainSoon: true }, // dry now, rain expected soon
   icing: { code: 0, cloud: 20, temp: -4, ice: 0.45 },          // a few cold days: ice creeping out from the shore
   windy: { code: 2, cloud: 40, temp: 6, wind: 28, windDir: 250 }, // strong westerly: smoke streams to the right
   sunny: { code: 0, cloud: 5, temp: 27, uv: 7.5 },              // high UV: the penguin wears sunglasses
+  snowcover: { code: 1, cloud: 15, temp: -2, snowDepth: 0.15, freezing: 300 }, // snow lying on a clear day
+  thaw: { code: 2, cloud: 40, temp: 6, snowDepth: 0, freezing: 1900 },         // no snow down here, the mountains white above 1600 m
+  cirrus: { code: 1, cloud: 85, low: 0, mid: 5, high: 90, temp: 15 },          // thin high cloud: the sun shines through
+  haze: { code: 1, cloud: 20, temp: 22, visibility: 5000 },                    // the far mountains fade
+  dust: { code: 2, cloud: 30, temp: 24, dust: 190, visibility: 9000 },         // Saharan dust: a sandy sky
+  mist: { code: 1, cloud: 10, temp: 7, dew: 6.5, wind: 3, mist: true },        // mist on the lake (at any hour, for the preview)
+  sultry: { code: 2, cloud: 35, temp: 29, cape: 2100 },                        // a thundercloud builds up
+  gusty: { code: 3, cloud: 80, temp: 9, wind: 22, gust: 62, windDir: 270 },    // the leaves fly in bursts
+  downpour: { code: 65, cloud: 100, temp: 16, rain: 4 },                       // much heavier rain
+  pollen: { code: 0, cloud: 10, temp: 18, wind: 8, pollen: { name: 'birch', grains: 260 } },
+  drought: { code: 0, cloud: 5, temp: 30, soil: 0.06 },                        // the field dries out
+  soaked: { code: 3, cloud: 90, temp: 12, soil: 0.44, recentRain: true },      // dark soil, and the puddle stays
 };
 let weatherNow = null, simulated = null, stormTimer = 0;
 
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
 function applyWeather(w) {
   const c = w.code;
-  live.overcast = Math.min(1, w.cloud / 100);
+  // How much of the sky the clouds really hide. Thin high cloud (cirrus) counts half: the sun, the moon and
+  // the stars shine through it, and it is drawn as streaks rather than as heaps of cloud.
+  const thick = w.low != null ? Math.max(w.low, w.mid ?? 0, 0.5 * (w.high ?? 0)) : w.cloud;
+  live.overcast = Math.min(1, thick / 100);
+  live.cirrus = w.high != null ? clamp01(w.high / 100) * (1 - 0.8 * clamp01(Math.max(w.low ?? 0, w.mid ?? 0) / 100)) : 0;
+  document.documentElement.style.setProperty('--cirrus-o', live.cirrus.toFixed(2));
+  // haze: less than 20 km of visibility (thick at 4 km), or bad air (European air quality index over 60)
+  live.haze = c === 45 || c === 48 ? 0 : Math.max(clamp01((20000 - (w.visibility ?? 1e5)) / 16000), 0.6 * clamp01(((w.aqi ?? 0) - 60) / 60));
+  live.dust = clamp01(((w.dust ?? 0) - 30) / 150);   // Saharan dust, µg/m³
+  live.gustK = w.gust && w.wind > 2 ? Math.max(1, Math.min(3.5, w.gust / w.wind)) : 1;
+  live.amount = Math.round(Math.max(0.7, Math.min(1.8, 0.7 + (w.rain ?? 0.6) * 0.5)) * 10) / 10; // mm in the last quarter of an hour
+  live.pollen = w.pollen ? clamp01(w.pollen.grains / 120) : 0;
+  live.snowDepth = w.snowDepth ?? null; live.snowSet = w === simulated && w.snowDepth != null;
+  // a thundercloud towers up while the air is charged (CAPE over 1000 J/kg) and the storm hasn't broken yet
+  document.documentElement.dataset.cb = (w.cape ?? 0) >= 1000 && c < 95 ? 'yes' : 'no';
+  // the top centimetre of the soil: dusty below 10% water, soaked above 38%
+  document.documentElement.dataset.soil = w.soil == null ? 'ok' : w.soil < 0.1 ? 'dry' : w.soil > 0.38 ? 'wet' : 'ok';
   setData('uv', (w.uv ?? 0) >= 6 ? 'high' : 'low'); // UV index 6+ ("high" on the WHO scale): sunglasses on
   live.fog = c === 45 || c === 48 ? 1 : 0;
   // The lake freezes over gradually, from the last week of temperatures (ice 0…1, see pastDays).
@@ -221,19 +250,44 @@ function pastDays(daily, tempNow) {
   return { ice: ice > 0.97 ? 1 : ice, dryHot };
 }
 
+// What Open-Meteo is asked for (all free, no key). The second address is its air-quality service.
+const METEO_NOW = 'temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,'
+  + 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,visibility,snow_depth,precipitation,pressure_msl,cape,soil_moisture_0_to_1cm';
+const POLLEN = ['alder', 'birch', 'grass', 'mugwort', 'olive', 'ragweed'];
+async function fetchAir(p) { // dust, air quality and pollen (pollen only in Europe, and only in season)
+  try {
+    const { current: a } = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&current=european_aqi,pm10,pm2_5,dust,${POLLEN.map((n) => `${n}_pollen`).join(',')}&timezone=auto`)).json();
+    const most = POLLEN.map((name) => ({ name, grains: a[`${name}_pollen`] ?? 0 })).sort((x, y) => y.grains - x.grains)[0];
+    return { aqi: a.european_aqi, pm25: a.pm2_5, dust: a.dust, pollen: most.grains > 0 ? most : null };
+  } catch { return {}; } // no air data: everything else still works
+}
+
 async function fetchWeather() {
   if (simulated) return;
   const p = base();
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,uv_index&hourly=precipitation,precipitation_probability,snowfall&past_hours=24&forecast_hours=6&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&past_days=7&forecast_days=1&timezone=auto`;
-    const { current, hourly, daily } = await (await fetch(url)).json();
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=${METEO_NOW}&hourly=precipitation,precipitation_probability,snowfall,freezing_level_height,pressure_msl&past_hours=24&forecast_hours=6&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,sunshine_duration,daylight_duration&past_days=7&forecast_days=1&timezone=auto`;
+    const [{ current, hourly, daily }, air] = await Promise.all([fetch(url).then((r) => r.json()), fetchAir(p)]);
     // the hourly lists hold the 24 past hours, then the next 6
     const hours = (key) => (hourly?.[key] || []).map((v) => v || 0);
     const pastRain = hours('precipitation').slice(21, 24).reduce((a, b) => a + b, 0);
     const chance = Math.max(0, ...hours('precipitation_probability').slice(24));
     const snow24 = hours('snowfall').slice(0, 24).reduce((a, b) => a + b, 0); // cm of fresh snow in the last day
-    weatherNow = { code: current.weather_code, cloud: current.cloud_cover, temp: current.temperature_2m, wind: current.wind_speed_10m, windDir: current.wind_direction_10m, uv: current.uv_index,
+    // the freezing level over the last day (its average: one warm afternoon doesn't melt the mountains)
+    const levels = (hourly?.freezing_level_height || []).slice(0, 24).filter((v) => v != null);
+    const freezing = levels.length ? levels.reduce((a, b) => a + b, 0) / levels.length : null;
+    const before = hourly?.pressure_msl?.[20]; // three hours ago
+    // how sunny the last week was: hours of sunshine out of the hours of daylight (yesterday and before)
+    const sun = (daily?.sunshine_duration || []).slice(0, -1), light = (daily?.daylight_duration || []).slice(0, -1);
+    const sunFrac = sun.length && light.length ? sun.reduce((a, b) => a + (b || 0), 0) / Math.max(1, light.reduce((a, b) => a + (b || 0), 0)) : null;
+    weatherNow = { code: current.weather_code, cloud: current.cloud_cover, low: current.cloud_cover_low, mid: current.cloud_cover_mid, high: current.cloud_cover_high,
+      temp: current.temperature_2m, feels: current.apparent_temperature, humidity: current.relative_humidity_2m, dew: current.dew_point_2m,
+      wind: current.wind_speed_10m, gust: current.wind_gusts_10m, windDir: current.wind_direction_10m, uv: current.uv_index,
+      visibility: current.visibility, snowDepth: current.snow_depth, rain: current.precipitation, cape: current.cape, soil: current.soil_moisture_0_to_1cm,
+      pressure: current.pressure_msl, pressureTrend: before != null && current.pressure_msl != null ? current.pressure_msl - before : null,
+      freezing, sunFrac, ...air,
       recentRain: pastRain >= 0.2, rainSoon: chance >= 60, snow24, ...pastDays(daily, current.temperature_2m) };
+    store.set('weatherNow', JSON.stringify({ at: Date.now(), place: SITE.workBase, w: weatherNow })); // for the next visit, see the boot
     applyWeather(weatherNow);
   } catch { /* offline: keep the clear default */ }
 }
@@ -244,15 +298,57 @@ COMMANDS.weather = async (arg) => {
     simulated = WEATHER_PRESETS[arg]; applyWeather(simulated);
     return `Simulating ${arg}. Scroll up to see it. Type <b class="warn">weather live</b> to go back.`;
   }
-  simulated = null;
+  simulated = null; live.snowSet = false;
   await fetchWeather();
   if (!weatherNow) return '<span class="warn">No satellite connection.</span> Try again later.';
-  const w = weatherNow;
-  return `Live weather in ${esc(base().city)}:
-  ${Math.round(w.temp)}°C, ${WEATHER_NAMES[w.code] || 'unknown'}
-  clouds ${w.cloud}%, wind ${Math.round(w.wind)} km/h${w.uv != null ? `, UV index ${w.uv.toFixed(1)}${w.uv >= 6 ? ' (high: the penguin wears sunglasses)' : ''}` : ''}${w.rainSoon ? '\n  rain likely in the next hours' : ''}
-The sky on this page shows the same.`;
+  const w = weatherNow, km = (m) => (m >= 10000 ? `${Math.round(m / 1000)} km` : `${(m / 1000).toFixed(1)} km`);
+  const lines = [
+    `${Math.round(w.temp)}°C${w.feels != null && Math.abs(w.feels - w.temp) >= 2 ? ` (feels like ${Math.round(w.feels)}°C)` : ''}, ${WEATHER_NAMES[w.code] || 'unknown'}${w.humidity != null ? `, ${Math.round(w.humidity)}% humidity` : ''}`,
+    `clouds ${w.cloud}%${w.low != null ? ` (low ${w.low}%, middle ${w.mid}%, high ${w.high}%)` : ''}`,
+    `wind ${Math.round(w.wind)} km/h${w.gust != null && w.gust > w.wind * 1.3 ? `, gusts ${Math.round(w.gust)} km/h` : ''}${w.visibility != null ? `, visibility ${km(w.visibility)}` : ''}`,
+    w.pressure != null ? `pressure ${Math.round(w.pressure)} hPa${w.pressureTrend == null ? '' : w.pressureTrend <= -1.5 ? ', falling: the weather is turning' : w.pressureTrend >= 1.5 ? ', rising: it is settling' : ', steady'}` : '',
+    w.snowDepth != null && w.snowDepth >= 0.01 ? `${Math.round(w.snowDepth * 100)} cm of snow on the ground${w.snow24 >= 1 ? `, ${Math.round(w.snow24)} cm of it fresh` : ''}` : '',
+    w.freezing != null ? `freezing level ${Math.round(w.freezing / 50) * 50} m: ${w.freezing < 500 ? 'snow down to the valley' : `the mountains are white above about ${Math.round(Math.max(0, w.freezing - 300) / 100) * 100} m`}` : '',
+    w.uv != null && w.uv >= 3 ? `UV index ${w.uv.toFixed(1)}${w.uv >= 6 ? ' (high: the penguin wears sunglasses)' : ''}` : '',
+    w.aqi != null ? `air quality index ${Math.round(w.aqi)} (${w.aqi <= 20 ? 'good' : w.aqi <= 40 ? 'fair' : w.aqi <= 60 ? 'moderate' : w.aqi <= 80 ? 'poor' : 'very poor'})${w.dust > 30 ? `, Saharan dust ${Math.round(w.dust)} µg/m³` : ''}${w.pollen ? `, ${w.pollen.name} pollen ${Math.round(w.pollen.grains)} grains/m³` : ''}` : '',
+    w.sunFrac != null ? `the last week: the sun was out for ${Math.round(w.sunFrac * 100)}% of the daylight` : '',
+    (w.cape ?? 0) >= 1000 ? 'the air is charged: thunderstorms can build' : '',
+    w.rainSoon ? 'rain likely in the next hours' : '',
+  ].filter(Boolean);
+  return `Live weather in ${esc(base().city)}:\n  ${lines.join('\n  ')}\nThe sky and the landscape on this page show the same.`;
 };
+
+/* ---------------- the snow line on the mountains ---------------- */
+// Snow lies on the mountains down to a few hundred metres below the freezing level (its average over the
+// last day). In the drawing the summit stands for 3000 m and the foot of the far range for 900 m. With
+// snow in the valley, everything is white; without weather data, the usual height for the month.
+const SNOWLINE_MONTH = [600, 700, 1100, 1700, 2300, 2900, 3300, 3300, 2800, 2100, 1400, 800];
+let snowlineKey = '';
+function alpineSnow() {
+  const w = simulated || weatherNow, month = +new Intl.DateTimeFormat('en-GB', { timeZone: TZ, month: 'numeric' }).format(shownDate(12));
+  const height = forcedSeason && !(simulated?.freezing != null) ? { winter: 600, spring: 1700, summer: 3300, autumn: 2100 }[forcedSeason]
+    : w?.freezing != null ? w.freezing - 300 : SNOWLINE_MONTH[month - 1];
+  const y = snowLying() ? 520 : Math.max(128, Math.min(340, 330 - (height - 900) / 10)); // never below the peaks' own caps
+  const key = y.toFixed(0);
+  if (key === snowlineKey) return;
+  snowlineKey = key;
+  // everything above a jagged edge (the same every time: snow reaches lower in some gullies than in others)
+  let d = 'M0 0 H1440', seed = 11;
+  for (let x = 1440; x >= 0; x -= 20) { seed = (seed * 16807) % 2147483647; d += ` L${x} ${(y + (seed / 2147483647 - 0.5) * 16).toFixed(1)}`; }
+  $('#snowlinePath').setAttribute('d', `${d} Z`);
+  setData('hutsnow', y > 138 ? 'yes' : 'no'); // the hut below the summit
+}
+skyHooks.push(alpineSnow);
+
+/* ---------------- mist on the lake ---------------- */
+// On calm, damp mornings (the air within 2.5° of its dew point, hardly any wind, from two hours before
+// sunrise to two and a half after) mist lies on the open lake. Gone in rain, snow or real fog.
+skyHooks.push(({ h, sunT }) => {
+  const w = simulated || weatherNow;
+  const damp = w && w.dew != null && w.temp - w.dew <= 2.5 && (w.wind ?? 0) < 10;
+  const morning = h > sunT.rise - 2 && h < sunT.rise + 2.5;
+  setData('mist', !live.frozen && !live.particle && !live.fog && (w?.mist || (damp && morning)) ? 'yes' : 'no');
+});
 
 /* ---------------- holidays: Christmas, Easter Sunday, Midsommar ---------------- */
 function easterSunday(y) { // anonymous Gregorian algorithm
@@ -514,7 +610,12 @@ setupHiker();
 setupDeer();
 applyHoliday();
 if (params.get('weather') in WEATHER_PRESETS) { simulated = WEATHER_PRESETS[params.get('weather')]; applyWeather(simulated); }
-else fetchWeather();
+else {
+  // start with the weather from the last visit, if it is less than half an hour old, so the scene doesn't
+  // begin clear and change a moment later; the fresh weather replaces it as soon as it arrives
+  try { const last = JSON.parse(store.get('weatherNow') || 'null'); if (last && last.place === SITE.workBase && Date.now() - last.at < 30 * 60000) { weatherNow = last.w; applyWeather(weatherNow); } } catch { /* nothing usable */ }
+  fetchWeather();
+}
 paintSky();
 scheduleShootingStars();
 setInterval(fetchWeather, 15 * 60 * 1000);

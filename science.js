@@ -1060,6 +1060,12 @@ const BACKSTAGE = [
     ['dawn', show({ sky: 'dawn' })], ['day', show({ sky: 'day' })], ['dusk', show({ sky: 'dusk' })], ['night', show({ sky: 'night' })],
     ['clear', show({ weather: 'clear' })], ['rain', show({ weather: 'rain' })], ['snow', show({ weather: 'snow' })], ['storm', show({ weather: 'storm' })],
     ['fog', show({ weather: 'fog' })], ['frost', show({ weather: 'frost' })], ['rainbow', () => { const t = sunTimes(base()); show({ weather: 'rainbow' }, () => { forcedHour = t.set - 2; paintSky(); }, 0)(); }], // late afternoon: the sun has to be lower than 42°
+    // from the real weather data: each of these also happens by itself when the weather where I am is like that
+    ['snow on the ground', show({ sky: 'day', weather: 'snowcover' })], ['snow line on the mountains', show({ sky: 'day', weather: 'thaw' })],
+    ['thin high cloud', show({ sky: 'day', weather: 'cirrus' })], ['haze', show({ sky: 'day', weather: 'haze' })], ['Saharan dust', show({ sky: 'day', weather: 'dust' })],
+    ['mist on the lake', show({ sky: 'dawn', season: 'autumn', weather: 'mist' })], ['thundercloud', show({ sky: 'day', season: 'summer', weather: 'sultry' })],
+    ['gusts', show({ sky: 'day', season: 'autumn', weather: 'gusty' })], ['downpour', show({ sky: 'day', weather: 'downpour' })],
+    ['pollen', show({ sky: 'day', season: 'spring', weather: 'pollen' })], ['dry field', show({ sky: 'day', season: 'spring', weather: 'drought' })],
     ['northern lights', show({ weather: 'clear' }, () => { originalNorthernLights(); setTimeout(() => selfieOuting(true), 2500); })],
     ['light summer night', () => { // Stockholm at midsummer: the sun only dips to -7°, so it never gets fully dark
       skyPlace = SITE.places.se; skyDate = new Date(new Date().getFullYear(), 5, 21, 12);
