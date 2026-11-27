@@ -64,9 +64,9 @@ If a link still shows an older version, press **Cmd + Option + R** in Safari (or
 
 ## The live sky
 
-Everything at the top of the page follows the real conditions in **Vienna** (set by `workBase` in `script.js`).
+Everything at the top of the page follows the real conditions in **Vienna** (set by `now` in `window.BASE` at the top of `index.html`).
 
-**Moving back to Stockholm:** in `script.js` change `workBase: 'at'` to `workBase: 'se'`. That one word moves everything: the time zone and clock, the live weather (and with it snow, rain, frost, ice, wind and smoke), the sun, twilight and light summer nights, the moon, the stars and their positions, light/dark mode, the location under your name, and the texts that name the city (terminal, ISS, badges). Two things in `index.html` are written out by hand and should be updated too: the page description / link-preview text ("guest researcher at AITHYRA in Vienna") and `addressLocality` in the Google data block. `contact.vcf` has the city in its address and note, too.
+**Moving back to Stockholm:** at the top of `index.html`, in `window.BASE`, change `now: 'at'` to `now: 'se'`. That one word moves everything: the time zone and clock, the live weather (and with it snow, rain, frost, ice, wind and smoke), the sun, twilight and light summer nights, the moon, the stars and their positions, light/dark mode, the location under your name, and the texts that name the city (terminal, ISS, badges). Two things in `index.html` are written out by hand and should be updated too: the page description / link-preview text ("guest researcher at AITHYRA in Vienna") and `addressLocality` in the Google data block. `contact.vcf` has the city in its address and note, too.
 
 - **Time of day:** the sky follows the real height of the sun above (or below) the horizon for the place and day, calculated, not fixed. Full daylight above 12°, dawn and dusk colours around the horizon, and full night only once the sun is 12° below it. So twilight is short in winter and long in summer, and where the sun never sinks that far (Stockholm around midsummer, -7°) the night stays light: a deep blue sky with a glow in the north and only a few stars. Vienna gets properly dark even in June. Backstage: *light summer night* shows a Stockholm midsummer night.
 - **Sun and moon:** the sun travels across the sky during the day, the moon at night. Behind clouds they fade: fully visible up to half cloud cover, gone when it's overcast, raining, snowing or foggy. The sun climbs as high as it really does where you are: all the way up only at midsummer noon, low all day in winter (in Vienna about 65° in June, 18° in December; in Stockholm 54° and 7°).
@@ -340,7 +340,7 @@ The site sends a cookie-free page count to GoatCounter; no personal data, no con
 
 ## Google: who this page is about
 
-Invisible structured data in `index.html` (the `application/ld+json` block, a `ProfilePage` about a `Person`, the form Google recommends for profile pages) tells Google the name, where you work (`worksFor`), positions, affiliations (Stockholm University, SciLifeLab, AITHYRA), alumni of (KTH, TU Wien), Vienna, and the profiles (Google Scholar, LinkedIn, GitHub, Bluesky, X). Update it if positions change. You can test it at https://search.google.com/test/rich-results.
+Invisible structured data in `index.html` (the `application/ld+json` block, a `ProfilePage` about a `Person`, the form Google recommends for profile pages) tells Google the name, where you work (`worksFor`), positions, affiliations (Stockholm University, SciLifeLab), alumni of (KTH, TU Wien), Vienna, and the profiles (Google Scholar, LinkedIn, GitHub, Bluesky, X). Update it if positions change. You can test it at https://search.google.com/test/rich-results.
 
 ## Research keywords
 
@@ -350,7 +350,7 @@ In About, under "Research": Single-Molecule Localization Microscopy · Flow Matc
 
 When the link is shared (LinkedIn, WhatsApp, Slack, X, iMessage…), apps show `og-image.jpg`: the landscape at dusk with name, position, "Vienna, Austria" and the web address. The text for the preview is in the `<meta property="og:…">` tags at the top of `index.html`.
 
-- **If your position changes**, the image has to be re-made: ask Claude to "regenerate the link preview image" (it's a snapshot of the `?card` view).
+- **If your position changes**, the image has to be re-made: ask Claude to "regenerate the link preview image" (it's a snapshot of the `?card` view). With the site running locally (`python3 -m http.server 8080`), headless Firefox takes it: `firefox --headless --window-size=1200,630 --screenshot card.png "http://localhost:8080/?card&sky=day&weather=clear&season=summer"`, then save it as `og-image.jpg` and change the `?v=…` behind `og-image.jpg` in `index.html` so apps fetch the new one.
 - **LinkedIn remembers old previews** for about a week. To refresh it right away, paste the link into LinkedIn's Post Inspector: https://www.linkedin.com/post-inspector/
 
 ## Screensaver

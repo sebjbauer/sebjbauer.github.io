@@ -1,3 +1,12 @@
+/* Fonts, served from this site (no request to Google): Familjen Grotesk (one file holds weights 400 to 700)
+   and Martian Mono, both under the SIL Open Font License. "swap": text shows at once in a system font. */
+@font-face { font-family: 'Familjen Grotesk'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/familjen-grotesk-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Familjen Grotesk'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/familjen-grotesk-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Familjen Grotesk'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/familjen-grotesk-italic-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Familjen Grotesk'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/familjen-grotesk-italic-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Martian Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/martian-mono-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Martian Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/martian-mono-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 /* Dark (after sunset where you work). script.js switches data-theme live. */
 :root, [data-theme="dark"] {
   --bg: #0A0A0A;
@@ -79,8 +88,28 @@ kbd {
   transition: background-color .3s, color .3s;
 }
 .nav.scrolled { background: var(--bg); color: var(--text); border-bottom: 1px solid var(--line); }
-.nav-name { text-decoration: none; font-weight: 600; }
+.nav-name { text-decoration: none; font-weight: 600; white-space: nowrap; }
 .nav nav { display: flex; align-items: center; gap: 28px; }
+.nav-links { display: flex; align-items: center; gap: 28px; }
+/* the menu button: only on screens too narrow for the row of links (see the media query below) */
+.nav-menu { display: none; font: inherit; color: inherit; background: none; border: 0; padding: 4px; cursor: pointer; line-height: 1; }
+.nav-menu .i { width: 20px; height: 20px; }
+.nav-menu:hover { color: var(--accent); }
+.nav-menu .x, .nav-menu[aria-expanded="true"] .bars { display: none; }
+.nav-menu[aria-expanded="true"] .x { display: inline; }
+@media (max-width: 1040px) {
+  .nav nav { gap: 18px; }
+  .nav-menu { display: inline-flex; }
+  .nav-links {
+    display: none; position: absolute; top: calc(100% - 6px); right: clamp(16px, 5vw, 64px); min-width: 210px;
+    flex-direction: column; align-items: stretch; gap: 0; padding: 8px;
+    background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px;
+    box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .4);
+  }
+  .nav-links.open { display: flex; }
+  .nav-links a { padding: 10px 14px; border-radius: 6px; font-size: 17px; }
+  .nav-links a:hover { background: var(--raised); }
+}
 .nav nav a { text-decoration: none; }
 .nav-term {
   font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
@@ -130,6 +159,7 @@ kbd {
 }
 .sun:not(.moon) { opacity: var(--sun-o, 1); }
 .sun.down, .sun.down::before { animation: none !important; }
+.preload .sun { visibility: hidden; } /* it has no place in the sky until script.js has run */
 .sun.moon { width: 40px; height: 40px; background: none; transform: translate(-50%, -50%) scaleY(var(--moon-squash, 1)); opacity: var(--moon-o, 1); }
 .sun.moon.by-day .moon-lit { fill: #F4F6F8; } .sun.moon.by-day .moon-dark { fill: none; }
 .sun svg { display: block; overflow: visible; }
@@ -1192,7 +1222,6 @@ html:not([data-holiday="christmas"]) .xmas-lights circle,
 @media (max-width: 760px) {
   .hero { touch-action: pan-y; } /* sideways swipes pan the landscape (script.js), up and down scroll the page */
   .world { right: auto; will-change: transform; } /* wider than the screen, slid by script.js: its own layer, so sliding is cheap */
-  .nav nav a { display: none; }
   .hero-text { top: 18vh; }
   .hero-clock { display: block; margin-top: 2px; } /* on phones: greeting on one line, time on the next */
   .landscape { height: 44%; }

@@ -594,7 +594,7 @@ async function descend() {
   const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
   // start from today: the newest career waypoint
-  const nowMark = svg.querySelector(`.wp[data-k="job-${SITE.cv.length - 1}"]`);
+  const nowMark = svg.querySelector(`.wp[data-k="job-${currentJob()}"]`);
   const start = clampX(nowMark ? +nowMark.dataset.x : trail.getPointAtLength(hiker.where()).x), LR = 90;
   say('starting from today');
   await walk(start);
@@ -1175,7 +1175,7 @@ const BACKSTAGE = [
     ['blueberry pie', show({ sky: 'day', season: 'summer' }, () => bakePie(0), 900)],
   ]],
   ['The hiker', [
-    ['walk the trail', () => { goTo('timeline'); setTimeout(() => selectEntry('job-0'), 900); setTimeout(() => selectEntry(`job-${SITE.cv.length - 1}`), 6000); }],
+    ['walk the trail', () => { goTo('timeline'); setTimeout(() => selectEntry('job-0'), 900); setTimeout(() => selectEntry(`job-${currentJob()}`), 6000); }],
     ['rain coming', () => { setScene({ weather: 'forecast' }); goTo('timeline'); }],
     ['umbrella', () => { setScene({ weather: 'rain' }); goTo('timeline'); }],
     ['fika break', () => { fikaUntil = Date.now() + 90000; goTo('timeline'); const k = $('#cvList li.active')?.dataset.k === 'job-3' ? 'job-2' : 'job-3'; setTimeout(() => selectEntry(k), 900); }], // it sits down when it arrives
@@ -1261,3 +1261,5 @@ const updateLiveButton = () => { liveButton.hidden = !simulating(); };
 liveButton.addEventListener('click', () => run('live'));
 skyHooks.push(updateLiveButton);
 updateLiveButton();
+// this file ran to its end (the build checks this in a real browser)
+document.documentElement.dataset.boot += ' science';

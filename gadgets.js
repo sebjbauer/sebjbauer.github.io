@@ -2725,3 +2725,5 @@ function snowmanDemo(melted = false) {
   setTimeout(() => { snowPreview = null; paintSky(); }, 12000);
 }
 if (params.has('snowman')) setTimeout(() => snowmanDemo(params.get('snowman') === 'melt'), 1200);
+// this file ran to its end (the build checks this in a real browser)
+document.documentElement.dataset.boot += ' gadgets';

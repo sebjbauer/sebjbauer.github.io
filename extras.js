@@ -520,3 +520,5 @@ scheduleShootingStars();
 setInterval(fetchWeather, 15 * 60 * 1000);
 setInterval(applyHoliday, 60 * 1000);
 if (params.has('star')) setTimeout(shootingStar, 800); // preview: ?star
+// this file ran to its end (the build checks this in a real browser)
+document.documentElement.dataset.boot += ' extras';

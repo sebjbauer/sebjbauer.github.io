@@ -7,11 +7,10 @@ const SITE = {
   // The lines under your name at the top. [Text](link) becomes a link.
   headline: [
     'PhD Student in Bioinformatics @[Stockholm University](https://www.su.se) and @[SciLifeLab](https://www.scilifelab.se)',
-    'Guest Researcher @[AITHYRA](https://aithyra.at)',
   ],
   // location under the name: follows workBase below (set a text here to override it)
   location: '',
-  role: 'PhD student in Bioinformatics, guest researcher at AITHYRA',
+  role: 'PhD student in Bioinformatics',
   // Research keywords, shown in About (and given to Google)
   keywords: ['Single-Molecule Localization Microscopy', 'Flow Matching', 'Graph Neural Networks'],
   // One line about what you're doing right now, and when you last updated it (YYYY-MM).
@@ -24,14 +23,12 @@ const SITE = {
   bluesky: 'https://bsky.app/profile/sebjbauer.bsky.social',
   x: 'https://x.com/sebjbauer',
   cvPdf: 'cv.pdf',
-  // Where you live and work right now ('at' or 'se'). Switching this one word moves everything:
-  // the clock and time zone, the real weather, sun, moon, stars, twilight, the light/dark mode,
-  // the location under your name, and the texts that name the city.
-  workBase: 'at',
-  places: {
-    at: { country: 'Austria', city: 'Vienna', lat: 48.21, lon: 16.37, tz: 'Europe/Vienna' },
-    se: { country: 'Sweden', city: 'Stockholm', lat: 59.33, lon: 18.07, tz: 'Europe/Stockholm' },
-  },
+  // Where you live and work right now ('at' or 'se'): set at the top of index.html (window.BASE), because
+  // the page needs it before this file has loaded, to start in the right colours. Switching that one
+  // word moves everything: the clock and time zone, the real weather, sun, moon, stars, twilight, the
+  // light/dark mode, the location under your name, and the texts that name the city.
+  workBase: window.BASE.now,
+  places: window.BASE.places,
   // Google Scholar profile, linked from Publications, Contact and the terminal
   scholar: 'https://scholar.google.com/citations?user=Dqq0FUYAAAAJ&hl=en',
   orcid: 'https://orcid.org/0009-0009-7265-1527',
@@ -45,10 +42,10 @@ const SITE = {
   ...window.CV_DATA,
 };
 
-/* ===================================================================== */
+/* ===== end of the content (cv/prerender.js reads this file up to this line) ===== */
 
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// (esc, yearSpan and everything that turns SITE into the HTML of the lists live in render.js)
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Everything in the hero except the text (and the screen-fixed rain and snow, fog, lightning flash
 // and window frost) lives in one "world" layer: sky, sun, moon, stars, clouds, landscape. On phones
@@ -699,8 +696,7 @@ function setPan(x) { // slides the drawing (a GPU transform, so it stays smooth 
   hero.addEventListener('click', (e) => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
   // the first time, a small nudge shows that the view moves
   setTimeout(() => {
-    if (!panWidth || reduceMotion || localStorage.getItem('panHint')) return;
-    try { localStorage.setItem('panHint', '1'); } catch { /* private mode */ }
+    try { if (!panWidth || reduceMotion || localStorage.getItem('panHint')) return; localStorage.setItem('panHint', '1'); } catch { return; /* private mode */ }
     const from = panX, t0 = performance.now();
     const nudge = (t) => { const k = Math.min(1, (t - t0) / 1600); setPan(from - Math.sin(Math.PI * k) * 70); if (k < 1) requestAnimationFrame(nudge); else settled(); };
     requestAnimationFrame(nudge);
@@ -749,7 +745,8 @@ function yearValue(y) {
   return d.getFullYear() + (d - new Date(d.getFullYear(), 0, 1)) / 3.156e10;
 }
 
-const yearSpan = (w) => (w.from === w.to ? w.from : `${w.from}–${w.to}`);
+// the job to start from: the newest one that is still going (or simply the newest)
+const currentJob = () => SITE.cv.reduce((best, w, i) => (w.to === 'now' && (best < 0 || SITE.cv[best].to !== 'now' || yearValue(w.from) >= yearValue(SITE.cv[best].from)) ? i : best), SITE.cv.length - 1);
 
 function renderProfile() {
   const svg = $('#profile');
@@ -807,13 +804,13 @@ function renderProfile() {
     <path class="lg-edu" d="M92 9 l5 5 -5 5 -5 -5 Z"/><text x="104" y="18">Education</text></g>`;
 
   // start markers: career above the line (circle), education below (diamond)
-  const latest = Math.max(...SITE.cv.map((w) => yearValue(w.from)));
+  const summit = `job-${currentJob()}`; // the peak marks where I am now
   const jobStarts = new Set(SITE.cv.map((w) => w.from));
   entries.forEach((r) => {
     const x = X(r.a), y = yAt(x), job = r.type === 'job';
     const label = `${r.w.from === r.w.to ? r.w.from : `${r.w.from} to ${r.w.to}`}: ${r.w.title}`;
     g += `<g class="wp ${r.type}" data-k="${r.k}" data-x="${x.toFixed(1)}" tabindex="0" role="button" aria-label="${esc(label)}">
-      ${job && r.a === latest ? `<path class="summit" d="M${x} ${y - 40} l7 12 h-14 Z"/>` : ''}
+      ${r.k === summit ? `<path class="summit" d="M${x} ${y - 40} l7 12 h-14 Z"/>` : ''}
       ${job ? `<circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/><circle class="core" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/>`
             : (() => { const d = jobStarts.has(r.w.from) ? 11 : 6; // bigger when a job starts the same year, so it frames the circle
                 return `<path class="diamond" d="M${x.toFixed(1)} ${(y - d).toFixed(1)} l${d} ${d} ${-d} ${d} ${-d} ${-d} Z"/>`; })()}
@@ -830,45 +827,23 @@ function renderProfile() {
   });
 }
 
-// small row of links under an entry: [['Label', 'url'], …]
-function linkRow(links) {
-  if (!links || !links.length) return '';
-  return `<span class="entry-links">${links.map(([label, url]) =>
-    `<a href="${esc(url)}"${url.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(label)}${url.startsWith('http') ? '<svg class="i" aria-hidden="true"><use href="#i-out"/></svg>' : ''}</a>`).join('')}</span>`;
-}
-
 // Education and career: a vertical dotted route, newest at the top. Entries that overlap an
 // earlier one (a guest position during the PhD, say) branch off to the side and, if they end
-// while the other goes on, join the route again. Months (span in cv-data.js) only place the
-// branches; the text shows years.
+// while the other goes on, join the route again: from there on, one line goes on alone. Months
+// (span in cv-data.js) only place the branches; the text shows years.
 function renderRoute(list, entries, prefix) {
-  const items = entries.map((e, i) => ({ e, k: `${prefix}-${i}`, from: e.span?.[0] ?? +e.from, to: e.span ? (e.span[1] ?? Infinity) : e.to === 'now' ? Infinity : +e.to + 1 }));
-  // lanes: the first lane that is free when the entry starts; the branch leaves from the lane beside it
-  const laneEnd = [];
-  [...items].sort((a, b) => a.from - b.from).forEach((it) => {
-    let l = laneEnd.findIndex((end) => end <= it.from + 0.001);
-    if (l < 0) l = laneEnd.length;
-    laneEnd[l] = it.to;
-    it.lane = l;
-  });
-  const rows = [...items].reverse().sort((a, b) => b.from - a.from); // newest start at the top
-  list.innerHTML = rows.map(({ e, k, lane }) => `
-    <li data-k="${k}"${lane ? ` class="branch" style="--lane:${lane}"` : ''}>
-      <span class="tl-years">${esc(yearSpan(e))}</span>
-      <div class="tl-body">
-        <h3>${esc(e.title)}</h3>
-        <p class="tl-org">${esc(e.org)} <span class="tl-place">${esc(e.place)}</span></p>
-        ${e.text ? `<p class="tl-text">${esc(e.text)}</p>` : ''}
-        ${e.award ? `<p class="award"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg>${esc(e.award)}</p>` : ''}
-        ${linkRow(e.links)}
-      </div>
-    </li>`).join('') + '<svg class="route" aria-hidden="true"></svg>';
+  const rows = routeRows(entries, prefix); // newest at the top, each with its lane (render.js)
+  list.innerHTML = routeHTML(rows) + '<svg class="route" aria-hidden="true"></svg>';
   list.querySelectorAll('li').forEach((li) => li.addEventListener('click', (ev) => { if (!ev.target.closest('a')) selectEntry(li.dataset.k); }));
 
   const svg = list.querySelector('svg.route');
   const draw = () => {
     const lis = [...list.querySelectorAll('li')];
     if (!lis.length || !lis[0].offsetHeight) return;
+    // "Now" is the top of the route. If the newest entry is a branch that has already ended, it needs
+    // some room above it: the branch curves back into the route there, and the route goes on to "now".
+    const head = rows[0].lane && rows[0].to !== Infinity ? 56 : 0, pad = head ? `${head}px` : '';
+    if (list.style.paddingTop !== pad) list.style.paddingTop = pad;
     rows.forEach((r, n) => { // centre of each waypoint, measured from the CSS
       const li = lis[n], dot = getComputedStyle(li, '::after');
       r.x = li.offsetLeft + parseFloat(dot.left) + parseFloat(dot.width) / 2 + parseFloat(dot.borderLeftWidth);
@@ -877,7 +852,7 @@ function renderRoute(list, entries, prefix) {
     const step = rows.find((r) => r.lane) ? rows.find((r) => r.lane).x - rows.find((r) => !r.lane).x : 22;
     const x0 = rows.find((r) => !r.lane)?.x ?? rows[0].x;
     const xOf = (lane) => x0 + lane * step;
-    const top = rows[0].y;
+    const top = rows[0].y - head;
     // time → height, through the waypoints (each sits at its start date) and "now" at the top
     const anchors = [[Infinity, top], ...rows.map((r) => [r.from, r.y])];
     const yAt = (t) => {
@@ -901,7 +876,7 @@ function renderRoute(list, entries, prefix) {
         const out = Math.min(110, (below - r.y) * 0.5), from = xOf(r.lane - 1);
         path = `M${from} ${r.y + out}${curve(from, r.y + out, r.x, r.y)}`;
         if (r.to !== Infinity) {
-          const back = Math.min(yAt(r.to), r.y - 70);
+          const back = Math.min(r.y - 40, Math.max(top + 8, Math.min(yAt(r.to), r.y - 70))); // never above "now"
           path += `M${r.x} ${r.y}V${back + 40}${curve(r.x, back + 40, from, back)}`;
         } else if (top < r.y) path += `M${r.x} ${r.y}V${top}`;
       }
@@ -916,11 +891,6 @@ function renderRoute(list, entries, prefix) {
 }
 
 function renderEducation() { renderRoute($('#eduList'), SITE.education, 'edu'); }
-
-// "Journal 26(4), 1321–1326" from the structured fields
-const venueOf = (p) => p.school ? p.school
-  : `${p.journal}${p.volume ? ` ${p.volume}${p.issue ? `(${p.issue})` : ''}` : ''}${p.pages ? `, ${p.pages}` : ''}`;
-const linkOf = (p) => p.url || `https://doi.org/${p.doi}`;
 
 // "S. Edwards, B. Meineke" → ["Edwards, S.", "Meineke, B."]
 const surnameFirst = (authors) => authors.split(', ').map((a) => { const parts = a.split(' '); const last = parts.pop(); return `${last}, ${parts.join(' ')}`; });
@@ -954,29 +924,9 @@ async function copyTo(btn, text) {
   setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 1800);
 }
 
-// Photos also come as WebP (a third smaller), with the original as the fallback. cv/tex2web.py only
-// lists a WebP (p.webp) when the file really exists, so a missing one never shows a broken image.
-const webp = (p) => (p.webp ? `<picture><source srcset="${esc(p.webp)}" type="image/webp">` : '');
-
-// Publications grouped by year, your name in bold
+// Publications grouped by year, your name in bold (the HTML comes from render.js)
 function renderPublications() {
-  const years = [...new Set(SITE.publications.map((p) => p.year))].sort((a, b) => b - a);
-  // keep every name together ("R. Peters" never breaks after the initial), and put your own name in bold
-  const bold = (authors) => esc(authors).replace(esc(SITE.me), `<strong>${esc(SITE.me)}</strong>`).replace(/(\S) (?=\S)(?![^<]*>)/g, (m, c) => (c === ',' ? m : `${c}\u00a0`));
-  $('#pubList').innerHTML = years.map((y) => `
-    <div class="pub-year">
-      <h3>${y}</h3>
-      <ol>${SITE.publications.filter((p) => p.year === y).map((p) => `
-        <li data-p="${SITE.publications.indexOf(p)}"${p.image ? ' class="has-img"' : ''}>
-          ${p.image ? `<a class="pub-img" href="${esc(linkOf(p))}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"${p.imagecredit ? ` title="${esc(p.imagecredit)}"` : ''}>${webp(p)}<img src="${esc(p.image)}" alt="" loading="lazy" decoding="async">${p.webp ? '</picture>' : ''}</a>` : ''}
-          <div class="pub-text">
-          <a class="pub-title" href="${esc(linkOf(p))}" target="_blank" rel="noopener">${esc(p.title)}</a>
-          <p class="pub-authors">${bold(p.authors)}</p>
-          <p class="pub-venue"><span class="pub-type">${esc(p.type)}</span> ${esc(venueOf(p))}</p>
-          <p class="pub-cite"><button type="button" data-cite="text" data-i="${SITE.publications.indexOf(p)}">Copy citation</button><button type="button" data-cite="bib" data-i="${SITE.publications.indexOf(p)}">BibTeX</button></p>
-          </div>
-        </li>`).join('')}</ol>
-    </div>`).join('');
+  $('#pubList').innerHTML = publicationsHTML();
   $('#scholarLink').href = SITE.scholar;
   $('#orcidLink').href = SITE.orcid;
   $('#pubList').addEventListener('click', (e) => {
@@ -987,32 +937,16 @@ function renderPublications() {
   });
 }
 
-// Talks, posters and awards grouped by year
-const rolesOf = (t) => t.roles || [{ type: t.type, title: t.title }];
-const typeLabel = (type) => `<span class="pub-type ${type === 'Award' ? 'award-type' : ''}">${esc(type)}</span>`;
-
+// Talks, posters and awards grouped by year (the HTML comes from render.js)
 function renderTalks() {
-  const list = SITE.talks;
-  if (!list.length) { $('#talks').hidden = true; return; }
-  const years = [...new Set(list.map((t) => t.year))].sort((a, b) => b - a);
-  const heading = (text, url) => (url ? `<a class="pub-title" href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : `<span class="pub-title">${esc(text)}</span>`);
-  $('#talkList').innerHTML = years.map((y) => `
-    <div class="pub-year">
-      <h3>${y}</h3>
-      <ol>${list.filter((t) => t.year === y).map((t) => {
-        const roles = rolesOf(t);
-        // the event first, then what was done there
-        const body = `${heading(t.where, t.url)}${roles.map((r) => `<p class="talk-role">${typeLabel(r.type)} ${esc(r.title)}</p>`).join('')}`;
-        return `
-        <li data-t="${list.indexOf(t)}">${body}</li>`;
-      }).join('')}</ol>
-    </div>`).join('');
+  if (!SITE.talks.length) { $('#talks').hidden = true; return; }
+  $('#talkList').innerHTML = talksHTML();
 }
 
 // Career: the same route as Education; the profile above is its map.
 function renderCvTable() {
   renderRoute($('#cvList'), SITE.cv, 'job');
-  selectWaypoint(SITE.cv.length - 1);
+  selectWaypoint(currentJob());
 }
 
 const waypointHooks = []; // extras.js: the hiker walks to the selected waypoint
@@ -1031,35 +965,12 @@ const iconOut = '<svg class="i" aria-hidden="true"><use href="#i-out"/></svg>';
 const iconDown = '<svg class="i" aria-hidden="true"><use href="#i-down"/></svg>';
 
 function renderContent() {
-  // [Text](url) → link
-  const linkify = (t) => esc(t).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`);
-  $('#heroLines').innerHTML = SITE.headline.map((l) => `<span>${linkify(l)}</span>`).join('');
-  $('#heroPlace').textContent = SITE.location || `${base().city}, ${base().country}`;
-  $('#keywords').innerHTML = SITE.keywords.map((k) => `<li>${esc(k)}</li>`).join('');
-  // languages from the CV: "German (native)" → "German"
-  if (SITE.skills.Languages) $('#speaks').textContent = SITE.skills.Languages.map((l) => l.replace(/\s*\(.*\)/, '')).join(', ');
-  const [ny, nm] = SITE.now.updated.split('-').map(Number);
-  $('#nowDate').textContent = `Updated ${new Date(ny, nm - 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' })}`;
-
-  $('#skillList').innerHTML = Object.entries(SITE.skills).map(([group, items]) =>
-    `<dt>${esc(group)}</dt><dd>${items.map(esc).join(', ')}</dd>`).join('');
-
-  // teaching and thesis students, from cv.tex
-  $('#courseList').innerHTML = SITE.teaching.map((c) =>
-    `<li><div><span class="name">${esc(c.title)}</span><span class="where">${esc(yearSpan(c))}</span></div></li>`).join('');
-  $('#studentList').innerHTML = SITE.supervision.map((t) => {
-    const title = t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">“${esc(t.title)}”</a>` : `“${esc(t.title)}”`;
-    return `<li><div><span class="name">${esc(t.name)}</span><span class="desc">${esc(t.level)}: ${title}</span><span class="where">${t.year}</span></div></li>`;
-  }).join('');
+  // the lines under the name, the place, keywords, languages, skills, teaching and activities (render.js)
+  for (const [id, html] of Object.entries(contentHTML())) $(`#${id}`).innerHTML = html;
   $('#courseList').previousElementSibling.hidden = $('#courseList').hidden = !SITE.teaching.length;
   $('#studentList').previousElementSibling.hidden = $('#studentList').hidden = !SITE.supervision.length;
   $('#teaching').hidden = !SITE.teaching.length && !SITE.supervision.length;
 
-  $('#activityList').innerHTML = SITE.extracurricular.map((a) =>
-    `<li><div>
-      <span class="name">${esc(a.title)}</span>
-      <span class="desc">${esc([a.org, a.text].filter(Boolean).join('. '))}</span>
-      <span class="where">${esc([a.years, a.place].filter(Boolean).join(' · '))}</span></div></li>`).join('');
   $('#activities').hidden = !SITE.extracurricular.length;
 
   $('#contactLinks').innerHTML = [
@@ -1205,8 +1116,8 @@ Local time: ${$('#clock').textContent}`,
 
 
   'route cv': () => {
-    const rows = SITE.cv.map((w, i) => `  ${i === SITE.cv.length - 1 ? '<span class="warn">▲</span>' : '●'} ${yearSpan(w).padEnd(10)} ${esc(w.title)}`).reverse();
-    return `Career trail (summit on top):\n${rows.join('\n  │\n')}\n\nType <b class="warn">waypoint 1</b>…<b class="warn">waypoint ${SITE.cv.length}</b> for details.`;
+    const rows = SITE.cv.map((w, i) => `  ${i === currentJob() ? '<span class="warn">▲</span>' : '●'} ${yearSpan(w).padEnd(10)} ${esc(w.title)}`).reverse();
+    return `Career trail (newest on top, ▲ is now):\n${rows.join('\n  │\n')}\n\nType <b class="warn">waypoint 1</b>…<b class="warn">waypoint ${SITE.cv.length}</b> for details.`;
   },
 
   waypoint: (arg) => {
@@ -1425,6 +1336,19 @@ $('#themeBtn').addEventListener('click', () => {
 });
 showThemeMode();
 
+/* ---------------- menu on narrow screens ---------------- */
+// Below 1040 px the row of section links doesn't fit: they open as a small panel from the menu button.
+// It closes when you pick a link, tap anywhere else, or press Escape.
+(() => {
+  const btn = $('#menuBtn'), links = $('#navLinks');
+  const setOpen = (open) => { links.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); btn.setAttribute('aria-label', open ? 'Close the menu' : 'Menu'); };
+  btn.addEventListener('click', () => setOpen(!links.classList.contains('open')));
+  links.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#menuBtn, #navLinks')) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && links.classList.contains('open')) { setOpen(false); btn.focus(); } });
+  addEventListener('resize', () => setOpen(false));
+})();
+
 /* ---------------- boot ---------------- */
 // ?card renders the clean 1200 × 630 scene used for the link-preview image (og-image.png)
 if (new URLSearchParams(location.search).has('card')) document.documentElement.classList.add('card');
@@ -1467,3 +1391,5 @@ const updateNav = () => $('.nav').classList.toggle('scrolled', scrollY > innerHe
 addEventListener('scroll', updateNav, { passive: true });
 updateNav(); // also right away, for pages opened in the middle (links like #talks, or a reload)
 addEventListener('load', updateNav);
+// this file ran to its end (the build checks this in a real browser, see .github/workflows/pages.yml)
+document.documentElement.dataset.boot = 'script';
