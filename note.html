@@ -13,12 +13,13 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
   <meta name="theme-color" content="#0A0A0A">
   <link rel="preload" as="font" type="font/woff2" href="fonts/familjen-grotesk-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=202611280230">
+  <link rel="stylesheet" href="style.css?v=202611290900">
   <script>
-    // Same colours as the home page: white while the sun is up in Vienna, black after dark
+    // Same colours as the home page: white while the sun is up in Stockholm, black after dark
+    // (the place is written out here: keep it the same as window.BASE at the top of index.html)
     // (or the visitor's own choice from the switch), with the seasonal accent colour.
     (function () {
-      const tz = 'Europe/Vienna', lat = 48.21, lon = 16.37, now = new Date(), rad = Math.PI / 180;
+      const tz = 'Europe/Stockholm', lat = 59.33, lon = 18.07, now = new Date(), rad = Math.PI / 180;
       const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: 'numeric', minute: 'numeric', month: 'numeric', day: 'numeric', hourCycle: 'h23' }).formatToParts(now);
       const get = (t) => +parts.find((p) => p.type === t).value;
       const hour = get('hour') + get('minute') / 60, month = get('month'), day = get('day');
@@ -65,7 +66,7 @@
   <a href="./">Back to the home page</a>
 </footer>
 
-<script src="notes.js?v=202611280230"></script>
+<script src="notes.js?v=202611290900"></script>
 <script>
   document.getElementById('year').textContent = new Date().getFullYear();
   (async () => {

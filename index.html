@@ -54,8 +54,8 @@
     ],
     "address": {
       "@type": "PostalAddress",
-      "addressLocality": "Vienna",
-      "addressCountry": "AT"
+      "addressLocality": "Stockholm",
+      "addressCountry": "SE"
     },
     "knowsAbout": [
       "Single-Molecule Localization Microscopy",
@@ -104,7 +104,7 @@
     // under the name, and the texts that name the city. (It is here, not in script.js, because the page
     // needs it at once: see below. script.js and cv/prerender.js read it from here.)
     window.BASE = {
-      now: 'at',
+      now: 'se',
       places: {
         at: { country: 'Austria', city: 'Vienna', lat: 48.21, lon: 16.37, tz: 'Europe/Vienna' },
         se: { country: 'Sweden', city: 'Stockholm', lat: 59.33, lon: 18.07, tz: 'Europe/Stockholm' },
@@ -145,7 +145,7 @@
   </script>
   <!-- fonts come from this site (fonts/, declared in style.css); the main one is fetched early -->
   <link rel="preload" as="font" type="font/woff2" href="fonts/familjen-grotesk-latin.woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=202611280230">
+  <link rel="stylesheet" href="style.css?v=202611290900">
 </head>
 <body>
 <a class="skip-link" href="#about">Skip to content</a>
@@ -176,7 +176,7 @@
       <a href="#contact">Contact</a>
       <a href="cv.pdf" download="Sebastian_Bauer_CV.pdf" title="Download my CV (PDF)">CV <svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
     </div>
-    <button class="nav-mode" id="themeBtn" type="button" aria-label="Colour mode: automatic" title="Colour mode: automatic (follows daylight in Vienna)"><svg class="i" aria-hidden="true"><use href="#i-auto"/></svg></button>
+    <button class="nav-mode" id="themeBtn" type="button" aria-label="Colour mode: automatic" title="Colour mode: automatic (follows daylight in Stockholm)"><svg class="i" aria-hidden="true"><use href="#i-auto"/></svg></button>
     <button class="nav-term" id="termOpen" type="button">Terminal <kbd>~</kbd></button>
     <!-- narrow screens: the links above open from this button (script.js) -->
     <button class="nav-menu" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><svg class="i bars" aria-hidden="true"><use href="#i-menu"/></svg><svg class="i x" aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -196,7 +196,7 @@
   <div class="sun moon" id="moon" aria-hidden="true" hidden></div>
   <button class="iss" id="iss" type="button" aria-label="International Space Station" title="ISS"></button>
 
-  <!-- clouds: shown when it's actually cloudy in Vienna -->
+  <!-- clouds: shown when it's actually cloudy where I am -->
   <svg class="sky-layer clouds" id="clouds" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
     <g class="drift d1"><ellipse cx="220" cy="120" rx="120" ry="26"/><ellipse cx="190" cy="100" rx="60" ry="30"/><ellipse cx="260" cy="96" rx="48" ry="26"/></g>
     <g class="drift d2"><ellipse cx="760" cy="80" rx="150" ry="28"/><ellipse cx="720" cy="58" rx="70" ry="32"/><ellipse cx="800" cy="60" rx="54" ry="26"/></g>
@@ -787,7 +787,7 @@
         <p>I'm always open to collaborations on machine learning in biology, microscopy, or anything in between. <a href="#contact">Get in touch</a>.</p>
         <p>Outside the lab I like to stay active outdoors, cook new dishes, and discover places around the globe. You'll find hints of all of these hidden around this website. See how many you can spot.</p>
         <dl class="facts">
-          <div><dt>Based in</dt><dd>Vienna, Austria</dd></div>
+          <div><dt>Based in</dt><dd id="basedIn">Stockholm, Sweden</dd></div>
           <div><dt>Speaks</dt><dd id="speaks">German, English, Swedish</dd></div>
           <div class="facts-wide"><dt>Research</dt><dd><ul class="keywords" id="keywords"></ul></dd></div>
         </dl>
@@ -914,12 +914,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="notes.js?v=202611280230"></script>
+<script src="notes.js?v=202611290900"></script>
 <script src="cv-data.js?v=local"></script>
-<script src="render.js?v=202611280230"></script>
-<script src="script.js?v=202611280230"></script>
-<script src="extras.js?v=202611280230"></script>
-<script src="gadgets.js?v=202611280230"></script>
-<script src="science.js?v=202611280230"></script>
+<script src="render.js?v=202611290900"></script>
+<script src="script.js?v=202611290900"></script>
+<script src="extras.js?v=202611290900"></script>
+<script src="gadgets.js?v=202611290900"></script>
+<script src="science.js?v=202611290900"></script>
 </body>
 </html>

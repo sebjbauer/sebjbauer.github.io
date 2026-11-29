@@ -109,6 +109,7 @@ function contentHTML() {
   const out = {
     heroLines: SITE.headline.map((l) => `<span>${linkify(l)}</span>`).join(''),
     heroPlace: esc(SITE.location || `${place.city}, ${place.country}`),
+    basedIn: esc(`${place.city}, ${place.country}`), // "Based in" in About follows the place as well
     keywords: SITE.keywords.map((k) => `<li>${esc(k)}</li>`).join(''),
     nowDate: esc(`Updated ${new Date(ny, nm - 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' })}`),
     skillList: Object.entries(SITE.skills).map(([group, items]) =>
