@@ -278,7 +278,7 @@ kbd {
 @keyframes fly-south { from { transform: translateX(105vw); } to { transform: translateX(-130px); } }
 @keyframes fly-north { from { transform: translateX(-130px) scaleX(-1); } to { transform: translateX(105vw) scaleX(-1); } }
 /* the gravel road: a sandy track with darker edges and small stones, following the light of the meadow */
-.road-g { --gravel: var(--gravel-sky, #CDB78C); } /* sandy by day, dark at night (gadgets.js) */
+.road-g { --gravel: var(--gravel-sky, #CDB78C); } /* sandy by day, dark at night (valley.js) */
 .road-g use { fill: none; stroke-linecap: round; transition: stroke 1.5s; }
 .road-edge { stroke: color-mix(in srgb, var(--gravel) 72%, #3A3020); stroke-width: 6.4; }
 .road { stroke: var(--gravel); stroke-width: 5; }
@@ -374,7 +374,7 @@ kbd {
 .cow.sleep .legs { display: none; }
 .cow.sleep .cow-body { transform: translateY(2.4px); }
 .cow .tail { transform-box: fill-box; transform-origin: top; }
-.cow.swish .tail { animation: swish .9s ease-in-out; } /* now and then, started by gadgets.js (no endless loop to redraw) */
+.cow.swish .tail { animation: swish .9s ease-in-out; } /* now and then, started by valley.js (no endless loop to redraw) */
 .cow:nth-child(2) .tail { animation-delay: -2.3s; } .cow:nth-child(3) .tail { animation-delay: -4.6s; }
 @keyframes swish { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(28deg); } 65% { transform: rotate(-18deg); } }
 [data-daylight="no"] .cow .body, [data-daylight="no"] .cow .face { fill: #A9ADB1; }
@@ -448,7 +448,7 @@ kbd {
 .fish.show { display: inline; }
 .fish path { fill: var(--figure); }
 .cyclist, .skier, .penguin { display: none; }
-/* the penguin's own small layer, slid across the scene by gadgets.js (placePenguin) */
+/* the penguin's own small layer, slid across the scene by penguin.js (placePenguin) */
 .sprite { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; will-change: transform; }
 .cyclist.out, .skier.out, .penguin.out { display: inline; }
 .cyclist .tucked { display: none; }
@@ -579,7 +579,7 @@ kbd {
 .owl { display: none; }
 [data-daylight="no"] .owl { display: inline; }
 .owl-eyes circle { fill: #F2D45C; }
-.owl.blink .owl-eyes circle { opacity: 0; } /* a blink every few seconds, from gadgets.js */
+.owl.blink .owl-eyes circle { opacity: 0; } /* a blink every few seconds, from valley.js */
 .owl-eyes circle + circle { animation-delay: 0s; }
 .owl-bird { display: none; }
 .owl.flying .owl-bird { display: inline; }
@@ -621,7 +621,7 @@ kbd {
 .pg-cht { display: none; }
 .penguin.p1 .c1, .penguin.p2 .c1, .penguin.p2 .c2, .penguin.p3 .pg-cht { display: inline; }
 .cht.picked { display: none; }
-/* the farm (gadgets.js): the field, the barn, the tractor, gulls, picnic. Fading with the light
+/* the farm (farm.js): the field, the barn, the tractor, gulls, picnic. Fading with the light
    (opacity follows --flower-o), so at night they sink into the dark meadow like everything else */
 .farm > g, .farm > path:not(.hit) { opacity: max(.3, var(--flower-o, 1)); }
 .field-soil { fill: color-mix(in srgb, #6E4B2D 52%, var(--ground, #86B061)); stroke: color-mix(in srgb, #4F7A34 30%, var(--ground, #86B061)); stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke; }
@@ -656,7 +656,7 @@ kbd {
 @keyframes pg-seed { from { opacity: 1; transform: translate(0, 0); } to { opacity: 0; transform: translate(1.5px, 2.5px); } }
 .pg-sandwich path { fill: #E9C98A; stroke: #A9874E; stroke-width: .15; }
 .penguin.bite .pg-sandwich { transform: translate(-.6px, -1.6px); }
-/* the orca: a fin on the lake now and then; tap it and it leaps (gadgets.js) */
+/* the orca: a fin on the lake now and then; tap it and it leaps (farm.js) */
 .orca { display: none; }
 .orca.on { display: inline; }
 .orca-black { fill: #121417; } .orca-white { fill: #F2F3F1; } .orca-saddle { fill: #8F9AA3; }
@@ -700,7 +700,7 @@ kbd {
 .bv-wake { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: .25; stroke-linecap: round; }
 .bv-branch { fill: none; stroke: #6B8F3A; stroke-width: .3; stroke-linecap: round; display: none; }
 .beaver.branch .bv-branch { display: inline; }
-/* footprints and animal tracks in the snow (gadgets.js) */
+/* footprints and animal tracks in the snow (penguin.js) */
 .prints ellipse { fill: #5A7489; opacity: .45; }
 .animal-tracks ellipse { opacity: .35; }
 /* blueberries (July and August) and the penguin's pail */
@@ -712,7 +712,7 @@ kbd {
 .bb-berries circle, .pg-pb { fill: #43569F; }
 .bb-bush.picked .bb-berries { display: none; }
 .pg-pl { fill: #9AA5AE; } .pg-pl-h { fill: none; stroke: #6E7A84; stroke-width: .4; }
-/* firewood: the pile, the chopping block, the axe (gadgets.js) */
+/* firewood: the pile, the chopping block, the axe (penguin.js) */
 .woodpile .log, .pg-logs .log { fill: #C68E55; stroke: #7E5530; stroke-width: .25; }
 .woodpile .log.gone { display: none; }
 .chop-block .cb-side { fill: #7A5534; } .chop-block .cb-top { fill: #C9A273; }
@@ -749,7 +749,7 @@ kbd {
 /* night fishing */
 .rowboat { display: none; }
 .rowboat.show { display: inline; }
-/* the rowboat's drift and rocking: moved by gadgets.js a few times a second (slow, so no need for 60 frames) */
+/* the rowboat's drift and rocking: moved by valley.js a few times a second (slow, so no need for 60 frames) */
 .rb-rock { transform-box: fill-box; transform-origin: 50% 90%; }
 .rb-hull { fill: #5C3E27; }
 .rb-plank { fill: none; stroke: #43301F; stroke-width: .35; }
@@ -881,7 +881,7 @@ kbd {
 .smoke circle { fill: rgba(205, 205, 205, .55); transform-box: fill-box; transform-origin: center; animation: smoke 4.5s ease-out infinite; }
 .smoke circle:nth-child(2) { animation-delay: 1.5s; }
 .smoke circle:nth-child(3) { animation-delay: 3s; }
-/* the smoke drifts downwind: --smoke-dx and --smoke-dy come from the real wind (gadgets.js) */
+/* the smoke drifts downwind: --smoke-dx and --smoke-dy come from the real wind (extras.js) */
 @keyframes smoke { from { transform: translate(0, 0) scale(.6); opacity: .9; } to { transform: translate(var(--smoke-dx, 6px), var(--smoke-dy, -26px)) scale(2.4); opacity: 0; } }
 
 .deer { opacity: 0; pointer-events: none; transition: opacity 3s; cursor: pointer; }

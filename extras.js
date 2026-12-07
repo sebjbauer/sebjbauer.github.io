@@ -193,6 +193,7 @@ function applyWeather(w) {
   live.gustK = w.gust && w.wind > 2 ? Math.max(1, Math.min(3.5, w.gust / w.wind)) : 1;
   live.amount = Math.round(Math.max(0.7, Math.min(1.8, 0.7 + (w.rain ?? 0.6) * 0.5)) * 10) / 10; // mm in the last quarter of an hour
   live.pollen = w.pollen ? clamp01(w.pollen.grains / 120) : 0;
+  live.noWeather = false;
   live.snowDepth = w.snowDepth ?? null; live.snowSet = w === simulated && w.snowDepth != null;
   // a thundercloud towers up while the air is charged (CAPE over 1000 J/kg) and the storm hasn't broken yet
   document.documentElement.dataset.cb = (w.cape ?? 0) >= 1000 && c < 95 ? 'yes' : 'no';
@@ -290,7 +291,7 @@ async function fetchWeather() {
       recentRain: pastRain >= 0.2, rainSoon: chance >= 60, snow24, ...pastDays(daily, current.temperature_2m) };
     store.set('weatherNow', JSON.stringify({ at: Date.now(), place: SITE.workBase, w: weatherNow })); // for the next visit, see the boot
     applyWeather(weatherNow);
-  } catch { /* offline: keep the clear default */ }
+  } catch { if (!weatherNow) { live.noWeather = true; paintSky(); } } // offline: the clear default, and in winter the snowflakes as decoration
 }
 
 COMMANDS.weather = async (arg) => {

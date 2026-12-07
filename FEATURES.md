@@ -152,7 +152,7 @@ Based on the date in Vienna.
 
 | Season | Months | What changes |
 |---|---|---|
-| Winter | Dec–Feb | Snow falls, the ground is white snow, leafy trees are bare (hidden) |
+| Winter | Dec–Feb | Snow falls only when it really snows (as decoration only in a previewed winter, or when the weather can't be loaded), the ground is white when snow really lies, leafy trees are bare (hidden) |
 | Spring | Mar–May | Light green meadow, small flowers, fresh green trees, drifting blossom petals |
 | Summer | Jun–Aug | Green meadow, the sun gets slowly turning rays, fireflies at night |
 | Autumn | Sep–Nov | Golden meadow, orange and red trees, falling leaves |
@@ -236,7 +236,7 @@ On phones the whole scene (sky, sun, moon, stars, aurora, clouds, birds, landsca
 
 ## How the penguin decides what to do (the rules)
 
-Everything that sends the penguin out (its own daily life, your taps, backstage) goes through one scheduler (`goOut` in gadgets.js):
+Everything that sends the penguin out (its own daily life, your taps, backstage) goes through one scheduler (`goOut` in outings.js):
 1. **One outing at a time.**
 2. **Its own outings** (sauna on cold days, chanterelles in autumn, …) are skipped while it's out, or while something you asked for is waiting.
 3. **Taps and backstage wait their turn.** If the penguin is out, your newest request waits (a newer tap replaces it) and starts about a second after the penguin is home, for up to 5 minutes (a farm job alone takes about 1.5). Tapping the thing that's already happening (or already waiting) does nothing, so a double tap never sends it twice. If a job can't happen yet (the kayak while a triathlon has the jetty), it waits too. Backstage shows a short note when a scene has to wait; `live` drops a waiting job.
@@ -549,7 +549,15 @@ The CV is written in LaTeX in `cv/cv.tex` (the top of the file explains the thre
 | Your content (links, location, hero lines; career, education, publications, talks, activities and skills come from cv/cv.tex) | `script.js`, the `SITE` block at the top |
 | Sky, light/dark mode, seasons, snow/leaves/rain, main terminal commands | `script.js` |
 | Moon, weather, holidays, shooting stars, cottage, hiker, deer, riddle | `extras.js` |
-| Microscope stars, penguin, cyclist, skier, birds, ducks, ice skater, badges | `gadgets.js` |
+| Trail badges, microscope stars | `badges.js` |
+| The penguin: its routes around the cottage and the lake, footprints, taps on the landscape | `penguin.js` |
+| Orca, farm and tractor, the lake mirror, picnic | `farm.js` |
+| More penguin days (Penguin Day, raking, watering, reading, birthday), and the scheduler that sends it out | `outings.js` |
+| Cyclist, triathlete, skiers, plane, balloon, geese, space station | `passersby.js` |
+| Conference map, co-author map, time-lapse, screensaver | `maps.js` |
+| Cows, UFO, chairlift, owl, rowboat, ice hockey, moose, tent, snowman | `valley.js` |
+| How often each thing happens by itself, and the `?preview` addresses | `schedule.js` |
+| Ripples, ice cracks, ducklings, boids, Game of Life, backstage | `science.js` |
 | Contact card | `contact.vcf` |
 | Notes: the list of published notes / the notes themselves | `notes/notes.json` / `notes/*.md` |
 | Page for a single note, and the Markdown renderer | `note.html`, `notes.js` |

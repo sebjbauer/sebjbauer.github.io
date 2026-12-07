@@ -328,8 +328,11 @@ function applySeason(d, bg) {
   setVar('--ground', snowy ? bg : mix(season.ground[0], season.ground[1], d));
   season.leaves.forEach((c, i) => setVar(`--leaf-${i + 1}`, mix(c, '#0C0C0C', d * 0.85)));
   setVar('--flower-o', (1 - d * 0.75).toFixed(2));
-  // real rain or snow wins over everything; then pollen, when a lot of it is in the air; then the seasonal decoration
-  const decoration = { winter: 'snow', autumn: 'leaves', spring: 'petals', summer: d > 0.6 ? 'fireflies' : null }[name];
+  // real rain or snow wins over everything; then pollen, when a lot of it is in the air; then the seasonal decoration.
+  // Snow is weather, not decoration: in winter it falls only when it really snows (live.particle). The flakes stay as
+  // decoration in a previewed winter (?season=winter) and when the weather could not be loaded at all.
+  const winterFlakes = forcedSeason === 'winter' || live.noWeather ? 'snow' : null;
+  const decoration = { winter: winterFlakes, autumn: 'leaves', spring: 'petals', summer: d > 0.6 ? 'fireflies' : null }[name];
   weather.set(live.particle || (live.pollen > 0.5 && d < 0.6 ? 'pollen' : decoration), season.leaves, d, live.particle === 'rain' ? live.amount : 1);
 }
 
@@ -538,7 +541,7 @@ function renderTrees() {
   for (let x = 20; x < 1440; x += 0) {
     const swedish = x > 620;
     if (x > 1150 && x < 1240) { x += 12; continue; } // clearing for the stuga
-    if (x > 676 && x < 718) { x += 12; continue; }   // clearing for the tent (gadgets.js)
+    if (x > 676 && x < 718) { x += 12; continue; }   // clearing for the tent (valley.js)
     const h = swedish ? 26 + rnd() * 30 : 18 + rnd() * 20;
     const baseY = x > 930 ? 447 : groundY(Math.round(x));
     if (swedish || rnd() < 0.35) { out += pine(Math.round(x), baseY + 2, Math.round(h)); treeSpots.push([Math.round(x), baseY + 2, Math.round(h)]); }
@@ -884,7 +887,7 @@ function renderProfile() {
     const show = () => {
       const li = document.querySelector(el.dataset.p != null ? `#pubList li[data-p="${el.dataset.p}"]` : `#talkList li[data-t="${el.dataset.t}"]`);
       if (!li) return;
-      if (el.dataset.t != null && typeof selectPlace === 'function') selectPlace(el.dataset.t); // also its pin on the map (gadgets.js)
+      if (el.dataset.t != null && typeof selectPlace === 'function') selectPlace(el.dataset.t); // also its pin on the map (maps.js)
       li.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
       li.classList.add('co-active');
       setTimeout(() => li.classList.remove('co-active'), 2600);

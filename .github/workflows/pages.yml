@@ -94,8 +94,8 @@ jobs:
           if ! grep -q 'id="gpsCmd"' /tmp/page.html; then echo "::warning::Chrome gave no page back: the page check was skipped"; tail -n 20 /tmp/chrome.log; exit 0; fi
           BOOT=$(grep -o 'data-boot="[^"]*"' /tmp/page.html | head -n 1)
           echo "Scripts that ran to their end: ${BOOT:-none}"
-          if [ "$BOOT" != 'data-boot="script extras gadgets science"' ]; then
-            echo "::error::A script on the page stopped before its end (expected: script extras gadgets science). Not published."
+          if [ "$BOOT" != 'data-boot="script extras badges penguin farm outings passersby maps valley schedule science"' ]; then
+            echo "::error::A script on the page stopped before its end (expected: script extras badges penguin farm outings passersby maps valley schedule science). Not published."
             grep -i "uncaught\|error" /tmp/chrome.log | head -n 20 || true
             exit 1
           fi

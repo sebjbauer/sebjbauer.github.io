@@ -3,7 +3,8 @@
    the landscape. Ripples that interfere, Voronoi ice, ducklings on a
    pursuit curve, a jumping fish, a flock of boids, Conway's Game of
    Life in the stars, a fractal forest and a hiker doing gradient descent.
-   Builds on script.js, extras.js and gadgets.js (loaded first).
+   Builds on script.js, extras.js and the eight files from badges.js to
+   schedule.js (loaded first).
    ===================================================================== */
 
 const sciHero = $('.hero'), sciLand = $('#landscape');

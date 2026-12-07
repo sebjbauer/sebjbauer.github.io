@@ -7,7 +7,8 @@ Personal website of Sebastian Bauer, live at https://sebjbauer.github.io
 - `style.css` – colours, fonts and layout
 - `script.js` – the remaining content (name, headline, links), the live sky and the GPS terminal
 - `render.js` – turns the content into the HTML of the lists (used by the page and by the build)
-- `extras.js`, `gadgets.js`, `science.js` – everything that lives in the landscape
+- `extras.js`, `science.js` and the eight files from `badges.js` to `schedule.js` – everything that lives in the
+  landscape (`FEATURES.md` lists which file holds what)
 - `fonts/` – the two typefaces, served from this site
 - `FEATURES.md` – what the site can do, and how to change it
 
