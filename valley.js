@@ -45,8 +45,8 @@ function drawCow(c, t = 0) {
   const order = herd.slice().sort((a, b) => a.y - b.y);
   if (order.some((o, i) => cowsEl.children[i] !== o.el)) order.forEach((o) => cowsEl.appendChild(o.el));
   const s = 0.95 + (c.y - 440) * 0.012; // a little bigger closer to us
-  c.el.setAttribute('transform', `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${(s * c.dir).toFixed(3)} ${s.toFixed(3)})`);
-  const swing = c.walking ? Math.sin(t / 160) * 14 : 0;
+  c.el.setAttribute('transform', `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${(s * c.dir).toFixed(3)} ${s.toFixed(3)})`);
+  const swing = c.walking ? Math.sin(c.gait || 0) * 14 * Math.min(1, 0.2 + (c.v || 0) / 2.6) : 0;
   c.back.setAttribute('transform', swing ? `rotate(${swing.toFixed(1)} -3.1 -2.6)` : '');
   c.front.setAttribute('transform', swing ? `rotate(${(-swing).toFixed(1)} 3 -2.6)` : '');
   const looking = performance.now() < (c.lookUntil || 0);
@@ -73,16 +73,20 @@ function cowStep(t) {
       c.walking = true; c.dir = c.tx >= c.x ? 1 : -1;
     }
     if (c.walking) {
-      const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy), v = 2.6 * dt;
-      if (d <= v) {
-        c.x = c.tx; c.y = c.ty; c.walking = false; c.until = t + 5000 + Math.random() * 9000;
+      // it ambles off slowly and slows down again as it gets there (c.v), and its legs swing with the ground covered (c.gait)
+      const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
+      c.v = (c.v || 0) + (Math.min(2.6, 0.5 + d * 0.9) - (c.v || 0)) * (1 - Math.exp(-dt / 0.5));
+      const v = c.v * dt;
+      c.gait = (c.gait || 0) + v * 2.4;
+      if (d <= Math.max(v, 0.05)) {
+        c.x = c.tx; c.y = c.ty; c.walking = false; c.v = 0; c.until = t + 5000 + Math.random() * 9000;
         if (c.road === 'going') { c.road = 'on'; c.roadSince = t; setTimeout(() => ride(), 1500); } // here comes a cyclist…
         else if (c.road === 'leaving') c.road = null;
       }
       else { c.x += (dx / d) * v; c.y += (dy / d) * v; }
     }
   });
-  if (t - cowDrawn > 50) { // 20 frames a second is plenty for cows
+  if (t - cowDrawn > 32) { // 30 frames a second is plenty for cows
     cowDrawn = t;
     herd.forEach((c) => { if (!c.busy) drawCow(c, t); });
   }
@@ -368,25 +372,27 @@ function mooseCrossing(force = false) {
   }
   $('#algSign').classList.add('show');
   moose.classList.add('out');
-  let pos = 0, last = 0, walked = 0, drawn = 0, paused = 0;
+  let pos = 0, last = 0, walked = 0, drawn = 0, paused = 0, vel = 0; // vel: it sets off, stops and hurries over a moment, never at once
   const hips = [[-6.5, -9.8], [-4.8, -9.8], [5, -10.4], [6.6, -10.4]];
   return new Promise((done) => {
     const step = (t) => {
       const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
       // stop for a moment in the middle of the road
       const onRoad = pos > len * (onRoadAt - 0.03) && pos < len * (onRoadAt + 0.02);
-      if (onRoad && paused < 1.8 && !mooseHurry) paused += dt;
-      else { const v = mooseHurry ? 16 : 5.5; pos = Math.min(len, pos + v * dt); walked += v * dt; }
-      if (t - drawn > 33) {
+      const want = onRoad && paused < 1.8 && !mooseHurry ? 0 : mooseHurry ? 16 : 5.5;
+      if (!want) paused += dt;
+      vel += (want - vel) * (1 - Math.exp(-dt / (want < vel ? 0.22 : 0.6)));
+      pos = Math.min(len, pos + vel * dt); walked += vel * dt;
+      if (t - drawn > 15) {
         drawn = t;
         const k = pos / len, x = from[0] + (to[0] - from[0]) * k, y = from[1] + (to[1] - from[1]) * k;
         const scale = 0.85 + (y - 451) / 56 * 0.3; // a little bigger closer to us
-        moose.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})`);
+        const phase = walked * 0.9, stride = Math.min(1.35, vel / 5.5); // the legs swing as far as it is moving: standing, they are straight
+        moose.setAttribute('transform', `translate(${x.toFixed(2)} ${(y - Math.abs(Math.sin(phase)) * 0.3 * stride).toFixed(2)}) scale(${scale.toFixed(3)})`); // and a slight rise in each step
         mooseFlip.setAttribute('transform', dir < 0 ? 'scale(-1 1)' : '');
         // walking legs: diagonal pairs swing together
-        const phase = walked * 0.9;
         mooseLegs.setAttribute('d', hips.map(([hx, hy], i) => {
-          const a = Math.sin(phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.3;
+          const a = Math.sin(phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.3 * stride;
           return `M${hx} ${hy} L${(hx + Math.sin(a) * 9.8).toFixed(2)} ${(hy + Math.cos(a) * 9.8).toFixed(2)}`;
         }).join(' '));
       }

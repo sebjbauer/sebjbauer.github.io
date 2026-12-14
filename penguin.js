@@ -129,23 +129,46 @@ async function penguinRoute(steps) {
   const pg = $('#penguin'), flip = pg.querySelector('.pg-flip'), waddle = pg.querySelector('.pg-waddle'), ripple = pg.querySelector('.pg-ripple');
   waddle.removeAttribute('clip-path'); ripple.style.opacity = 0;
   spriteM = null; pg.classList.add('out');
-  let pos = [1195, 447], dir = 1;
-  for (const s of steps) {
+  let pos = [1195, 447], dir = 1, turnedAt = -1e9;
+  // Walking: it gets going and comes to a stop over a moment (not at once), the waddle and a small bob follow
+  // how fast it is going, and it turns around in a sixth of a second (not in one frame).
+  // where each step starts, and how fast it walks there (0: not a walk, or walking on the spot)
+  let q = pos;
+  const starts = steps.map((st) => { const a = q; q = st.to || q; return a; });
+  const speedOf = (j) => (steps[j] && steps[j].pose === 'walk' && steps[j].to ? Math.hypot(steps[j].to[0] - starts[j][0], steps[j].to[1] - starts[j][1]) / steps[j].ms : 0);
+  const headingOf = (j) => (steps[j] && steps[j].to ? Math.sign(steps[j].to[0] - starts[j][0]) : 0);
+  for (const [i, s] of steps.entries()) {
     if (routeAbort) break; // the outing was ended (an error, or it ran far too long)
     const from = pos, to = s.to || pos;
-    if (to[0] !== from[0]) dir = Math.sign(to[0] - from[0]);
+    const newDir = to[0] !== from[0] ? Math.sign(to[0] - from[0]) : dir, turned = newDir !== dir;
+    dir = newDir;
+    // Each leg of a route has its own speed. At both ends of a leg the pace blends towards its neighbour's: from a
+    // standstill (0) next to anything that isn't a walk, the average of the two speeds between two walks, and nearly
+    // a stop where it turns back on itself. p0, p1: the pace at the start and the end, as a share of this leg's own.
+    const mine = speedOf(i), walking = mine > 0, ramp = walking ? Math.min(0.3, 240 / s.ms) : 0;
+    const joint = (j) => (!speedOf(j) ? 0 : headingOf(j) * headingOf(i) < 0 ? 0.25 : Math.max(0.4, Math.min(1.8, (speedOf(j) + mine) / (2 * mine))));
+    const p0 = walking ? joint(i - 1) : 1, p1 = walking ? joint(i + 1) : 1;
+    const area = ramp * (1 + p0) / 2 + (1 - 2 * ramp) + ramp * (1 + p1) / 2;
+    const pace = (k) => (k < ramp ? p0 + (1 - p0) * k / ramp : k > 1 - ramp ? p1 + (1 - p1) * (1 - k) / ramp : 1); // how fast
+    const gone = (k) => (k < ramp ? p0 * k + (1 - p0) * k * k / (2 * ramp)                                          // how far, 0…1
+      : k > 1 - ramp ? area - (p1 * (1 - k) + (1 - p1) * (1 - k) ** 2 / (2 * ramp))
+      : ramp * (1 + p0) / 2 + (k - ramp)) / area;
     await new Promise((done) => {
       let t0 = 0;
       const step = (t) => { try { frameOf(t); } catch (err) { console.warn('penguin:', err); routeAbort = true; done(); } };
       const frameOf = (t) => {
         if (routeAbort) { done(); return; }
-        if (!t0) t0 = t;
+        if (!t0) { t0 = t; if (turned) turnedAt = t; }
         const k = Math.min(1, (t - t0) / s.ms);
         if (k < 1 && t - pgDrawn < 15) { requestAnimationFrame(step); return; } // at most 60 frames a second (phones run at 120)
         pgDrawn = t;
-        const e = s.pose === 'slide' ? 1 - (1 - k) ** 2 : k; // slides slow down
+        const e = s.pose === 'slide' ? 1 - (1 - k) ** 2 : walking ? gone(k) : k; // slides slow down
         let x = from[0] + (to[0] - from[0]) * e, y = from[1] + (to[1] - from[1]) * e, lift = 0, pose = ''; // y: where it is on the ground (its depth); lift: how high in the air
-        if (s.pose === 'walk') pose = `rotate(${(Math.sin(t / (s.fast ? 55 : 90)) * 9).toFixed(1)})`;
+        if (s.pose === 'walk') {
+          const swing = Math.sin(t / (s.fast ? 55 : 90)), go = walking ? Math.min(1, pace(k)) : 1;
+          pose = `rotate(${(swing * 9 * (0.3 + 0.7 * go)).toFixed(1)})`;
+          lift = (1 - Math.abs(swing)) * 0.45 * go; // up a touch as it passes over each foot
+        }
         if (s.pose === 'slide') pose = 'translate(0 -1.5) rotate(78)';
         if (s.pose === 'jump') { lift = Math.sin(Math.PI * k) * 9; pose = `rotate(${(20 + 70 * k).toFixed(0)})`; }
         if (s.pose === 'cannonball') { // into the water: tucked up into a ball, a high arc, and a big splash
@@ -164,7 +187,8 @@ async function penguinRoute(steps) {
         pg.classList.toggle('kayak', s.pose === 'paddle');
         placePenguin(x, y, perspective(y), (swimming ? 2.5 : 0) - lift); // nearer is bigger
         if (s.pose === 'walk') stepPrint(x, y, pg); else if (s.pose !== 'wait') lastPrint = null;
-        setAttr(flip, 'transform', dir < 0 ? 'scale(-1 1)' : '');
+        const turning = Math.min(1, (t - turnedAt) / 170), facing = dir * (turning < 1 ? -Math.cos(Math.PI * turning) : 1);
+        setAttr(flip, 'transform', facing === 1 ? '' : `scale(${(Math.abs(facing) < 0.1 ? 0.1 * (Math.sign(facing) || 1) : facing).toFixed(2)} 1)`);
         setAttr(waddle, 'transform', pose);
         setAttr(waddle, 'clip-path', swimming || paddling ? `url(#${paddling ? 'pgClipKayak' : 'pgClip'})` : null);
         const rip = swimming ? '0.6' : '0';

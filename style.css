@@ -463,6 +463,9 @@ kbd {
 .cyclist .tucked { display: none; }
 .cyclist.tuck .tucked { display: inline; }
 .cyclist.tuck .upright { display: none; }
+/* spokes and the leg on the far side: thinner and fainter, so the figure stays easy to read */
+.cyclist .cy-spokes { stroke-width: .4; opacity: .55; }
+.cyclist .cy-leg-far, .cyclist .cy-crank { opacity: .6; }
 .cyclist .headlight { fill: #F4E27A; stroke: none; opacity: var(--window); }
 /* weather gear, chosen from the real weather in Vienna when the ride starts */
 .cyclist .gear { display: none; }

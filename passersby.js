@@ -27,42 +27,78 @@ let roadBusy = false;
 // from the left edge, turns around at the end of the road and leaves the way it came (out of the
 // frame). reverse: start at the lake end and head left, without coming back.
 const snowyRoad = () => snowLying() || live.particle === 'snow';
-let tracksFade = 0;
+let tracksFade = 0, roadMeanS = null; // roadMeanS: how big figures are drawn on the road on average (see alongRoad)
 function alongRoad(el, { reverse = false, back = !reverse, speed = 70, onStep, tracks = false } = {}) {
   const len = road.getTotalLength();
   let pos = 0, last = 0, leg = 0, reached = 0, drawnAt = 0;
+  // How it moves: it never changes speed in an instant (v follows the speed that is asked for, braking faster than
+  // it picks up); it is slower where the road is further away (as it is drawn smaller there); and at the end of
+  // the road it slows down, turns around on the spot (turn: 0…1, -1 = not turning) and sets off again.
+  let v = null, turn = -1, moved = 0; // moved: the distance covered so far (legs and wheels follow it)
+  const TURN = 0.5; // seconds for the turn
+  roadMeanS ??= Array.from({ length: 21 }, (_, i) => perspective(pointAt(road, len * i / 20).y, 474)).reduce((a, b) => a + b, 0) / 21;
   const tr = tracks && !reverse && snowyRoad() ? $('#tracks') : null; // tyre or ski tracks, drawn as the figure goes
   if (tr) { clearTimeout(tracksFade); tr.style.strokeDasharray = `${len} ${len}`; tr.style.strokeDashoffset = len; tr.classList.add('on'); }
   return new Promise((done) => {
     const step = (t) => {
       const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
-      pos += dt * (typeof speed === 'function' ? speed() : speed);
-      if (pos >= len && back && leg === 0) { leg = 1; pos -= len; } // turn around at the end of the road
-      const towardsLake = reverse ? leg === 1 : leg === 0;
-      const d = Math.min(len, pos), at = towardsLake ? d : len - d;
-      if (tr && at > reached) { reached = at; tr.style.strokeDashoffset = len - reached; }
-      const p = pointAt(road, at), q = pointAt(road, Math.min(len, at + 2));
-      if (t - drawnAt >= 15 || pos >= len) { // at most 60 frames a second (phones run at 120)
-        drawnAt = t;
-        const angle = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
-        const s = perspective(p.y, 474); // bigger where the road comes nearer
-        el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${(towardsLake ? s : -s).toFixed(3)} ${s.toFixed(3)})`);
-        if (onStep) onStep(t, p);
+      const lakeward = () => (reverse ? leg === 1 : leg === 0);
+      const here = () => { const d = Math.min(len, pos); return lakeward() ? d : len - d; };
+      if (turn >= 0) { // turning around at the end of the road
+        turn += dt / TURN;
+        if (turn >= 1) { turn = -1; leg = 1; pos = 0; v = 0; }
+      } else {
+        let want = (typeof speed === 'function' ? speed() : speed) * perspective(pointAt(road, here()).y, 474) / roadMeanS;
+        if (back && leg === 0) want = Math.min(want, 10 + (len - pos) * 2.4); // easing off before the turn
+        v = v === null ? want : v + (want - v) * (1 - Math.exp(-dt / (want < v ? 0.16 : 0.45)));
+        pos += dt * v; moved += dt * v;
+        if (pos >= len && back && leg === 0) { pos = len; turn = 0; }
       }
-      if (pos < len) requestAnimationFrame(step);
+      const towardsLake = lakeward(), at = here(), over = pos >= len && turn < 0;
+      if (tr && at > reached) { reached = at; tr.style.strokeDashoffset = len - reached; }
+      const p = pointAt(road, at);
+      if (t - drawnAt >= 15 || over) { // at most 60 frames a second (phones run at 120)
+        drawnAt = t;
+        const a = pointAt(road, Math.max(0, at - 3)), b = pointAt(road, Math.min(len, at + 3)); // the road's direction here, a little either side: steadier
+        const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+        const s = perspective(p.y, 474); // bigger where the road comes nearer
+        const facing = (towardsLake ? 1 : -1) * (turn >= 0 ? Math.cos(Math.PI * turn) : 1); // 1 → -1 while turning
+        el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${(s * (Math.abs(facing) < 0.08 ? 0.08 * (Math.sign(facing) || 1) : facing)).toFixed(3)} ${s.toFixed(3)})`);
+        if (onStep) onStep(t, p, moved, turn >= 0 ? 0 : v || 0);
+      }
+      if (!over) requestAnimationFrame(step);
       else { if (tr) { tr.classList.remove('on'); tracksFade = setTimeout(() => { tr.style.strokeDasharray = ''; }, 21000); } done(); }
     };
     requestAnimationFrame(step);
   });
 }
 
+// The cyclist's legs and wheels. The wheels turn with the distance ridden; the cranks turn (about two and a half
+// wheel turns to one of the pedals) while it pedals, and stay where they are while it coasts: tucked, braking or
+// standing. Each leg runs from the hip to its pedal, with the knee where a leg of that length has to bend.
+const cyParts = { spokes: cyclist.querySelector('.cy-spokes'), far: cyclist.querySelector('.cy-leg-far'), near: cyclist.querySelector('.cy-leg:not(.cy-leg-far)'), crank: cyclist.querySelector('.cy-crank') };
+function cyclePose(wheel, crank) {
+  const f = (n) => n.toFixed(2), HIP = [-2, -9], BB = [0, -3.2], R = 1.5, THIGH = 4, SHIN = 3.9;
+  const leg = (c) => {
+    const px = BB[0] + R * Math.cos(c), py = BB[1] + R * Math.sin(c), dx = px - HIP[0], dy = py - HIP[1];
+    const d = Math.min(THIGH + SHIN - 0.01, Math.hypot(dx, dy)), bend = Math.acos((THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d));
+    const a = Math.atan2(dy, dx) - bend; // the knee points forward
+    return `M${HIP[0]} ${HIP[1]} L${f(HIP[0] + THIGH * Math.cos(a))} ${f(HIP[1] + THIGH * Math.sin(a))} L${f(px)} ${f(py)}`;
+  };
+  cyParts.near.setAttribute('d', leg(crank)); cyParts.far.setAttribute('d', leg(crank + Math.PI));
+  cyParts.crank.setAttribute('d', `M${f(BB[0] - R * Math.cos(crank))} ${f(BB[1] - R * Math.sin(crank))} L${f(BB[0] + R * Math.cos(crank))} ${f(BB[1] + R * Math.sin(crank))}`);
+  cyParts.spokes.setAttribute('d', [[-5, -3.2], [5.5, -3.2]].map(([cx, cy]) => [0, Math.PI / 2].map((q) => {
+    const x = 3.2 * Math.cos(wheel + q), y = 3.2 * Math.sin(wheel + q);
+    return `M${f(cx - x)} ${f(cy - y)} L${f(cx + x)} ${f(cy + y)}`;
+  }).join(' ')).join(' '));
+}
 async function ride({ reverse = false, force = false } = {}) {
   if (!force && (riding || roadBusy || !heroVisible() || reduceMotion)) return;
   riding = true;
   cyclist.dataset.gear = cyclistGear(); // dress for the real weather where I am
   cyclist.classList.remove('tuck');
   cyclist.classList.add('out');
-  let at = null, prevX = null, waitingSince = 0;
+  let at = null, prevX = null, waitingSince = 0, crank = 0.4, was = 0;
   const blocked = () => { // a cow standing on the road just ahead?
     const cow = typeof herd !== 'undefined' && herd.find((c) => c.road === 'on' || (c.road && c.y > roadAt(c.x) - 4)); // on it, or stepping on or off
     if (!cow || !at || prevX === null) return false;
@@ -80,7 +116,12 @@ async function ride({ reverse = false, force = false } = {}) {
       if (waitingSince) { waitingSince = 0; cyclist.classList.remove('ring'); }
       return 70 * (cyclist.classList.contains('tuck') ? 1.5 : 1);
     },
-    onStep: (t, p) => { prevX = at ? at.x : p.x; at = p; },
+    onStep: (t, p, moved, v) => {
+      prevX = at ? at.x : p.x; at = p;
+      if (v > 12 && !waitingSince && !cyclist.classList.contains('tuck')) crank += (moved - was) / 3.2 / 2.4; // pedalling
+      was = moved;
+      cyclePose(moved / 3.2, crank);
+    },
     tracks: true,
   });
   cyclist.classList.remove('out', 'tuck', 'ring');
@@ -195,7 +236,12 @@ async function triathlon(force = false) {
   // bike (back through the valley), then run
   await ride({ reverse: true, force: true });
   runner.classList.add('out');
-  await alongRoad(runner, { speed: 55, onStep: (t) => runPose(runner, t) });
+  // the stride follows the ground covered (55 units a second is the usual pace); turning around, it jogs on the spot
+  let runClock = 0, runWas = 0, runT = 0;
+  await alongRoad(runner, { speed: 55, onStep: (t, p, moved) => {
+    runClock += Math.max((moved - runWas) / 55 * 1000, runT ? 0.4 * Math.min(50, t - runT) : 0); runWas = moved; runT = t;
+    runPose(runner, runClock);
+  } });
   runner.classList.remove('out');
   roadBusy = false; tri = false;
 }
@@ -219,7 +265,7 @@ async function xcSki(force = false) {
   const snow = snowyRoad();
   xc.classList.toggle('snow', snow);
   xc.classList.add('out');
-  await alongRoad(xc, { speed: snow ? 48 : 60, onStep: (t) => skiPose(xc, t), tracks: true });
+  await alongRoad(xc, { speed: snow ? 48 : 60, onStep: (t, p, moved) => skiPose(xc, moved / (snow ? 48 : 60) * 1000), tracks: true }); // the stride follows the ground covered: it glides to a stop
   xc.classList.remove('out');
   roadBusy = false;
 }

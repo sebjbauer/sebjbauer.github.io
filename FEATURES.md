@@ -234,6 +234,14 @@ On phones the whole scene (sky, sun, moon, stars, aurora, clouds, birds, landsca
   - On phones the drawing is squeezed sideways, so the things are only a few pixels wide: a tap that misses one by up to 24 px still counts (the nearest one is used).
   - Five different jobs: badge *Errand runner*.
 
+## How figures move
+
+Nothing changes speed in an instant, and legs and wheels follow the ground actually covered:
+- **On the road** (cyclist, triathlon runner, cross-country skier; `alongRoad` in passersby.js): they brake and pick up speed over a moment, are slower where the road is further away, and at the lake end slow down, turn on the spot and set off again.
+- **The cyclist** pedals with both legs and its wheels turn (`cyclePose`); it stops pedalling while tucked, braking or standing.
+- **The penguin** (`penguinRoute` in penguin.js) starts and stops gradually, blends its pace between the legs of a route, waddles as much as it is moving, and takes a sixth of a second to turn around.
+- **The moose and the cows** (valley.js) set off and stop gradually; their legs swing with their speed and stand straight when they stop.
+
 ## How the penguin decides what to do (the rules)
 
 Everything that sends the penguin out (its own daily life, your taps, backstage) goes through one scheduler (`goOut` in outings.js):
