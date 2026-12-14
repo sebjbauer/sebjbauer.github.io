@@ -1441,6 +1441,11 @@ fitLandscape();
 paintSky();
 tickClock();
 renderProfile();
+// The chart is shrunk to the width it gets; its text is scaled back up (--tk, see style.css) to stay near 11 px.
+new ResizeObserver(([e]) => {
+  const w = e.contentRect.width;
+  if (w) e.target.style.setProperty('--tk', Math.max(1, Math.min(1.6, 11000 / (12 * w))).toFixed(2));
+}).observe($('#profile'));
 renderEducation();
 renderCvTable();
 renderPublications();

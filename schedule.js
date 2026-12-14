@@ -94,5 +94,75 @@ function snowmanDemo(melted = false) {
 }
 if (params.has('snowman')) setTimeout(() => snowmanDemo(params.get('snowman') === 'melt'), 1200);
 
+/* ---------------- the landscape with a keyboard ---------------- */
+// Everything you can tap in the landscape can also be reached without a mouse. The drawing itself stays hidden
+// from screen readers (it is decoration); instead, one group of real buttons lies over it, one for each thing.
+// Tab reaches the group once (it starts at the cottage), the arrow keys move from thing to thing, Enter or
+// Space does what a tap does. A button sits exactly over its thing while it has the focus, so the focus ring
+// shows where you are. Only things that are there right now (season, weather, time of day) take part.
+// Passers-by that are gone in seconds (cyclist, plane, moose) are left out.
+const KEY_SPOTS = [
+  ['#stugaHit', 'The red cottage'], ['.sauna-hit', 'The sauna'], ['#woodHit', 'The woodpile'], ['#blockHit', 'The chopping block'],
+  ['#winboxHit', 'The window box'], ['#pie .hit', 'The pie on the window sill'], ['#cake .hit', 'The birthday cake'], ['#grillHit', 'The grill'],
+  ['#pathSnowHit', 'The snow on the path'], ['#jettyHit', 'The jetty'], ['#kayakMoored .hit', 'The kayak'], ['#rowboat .hit', 'The rowboat'],
+  ['#orca .hit', 'The orca'], ['#skater', 'The ice skater'], ['#beaverLodge .hit', 'The beaver lodge'], ['#picnic .hit', 'The picnic'],
+  ['#fieldHit', 'The field'], ['#cows .cow:nth-child(1) .hit', 'A cow'], ['#cows .cow:nth-child(2) .hit', 'Another cow'], ['#cows .cow:nth-child(3) .hit', 'A third cow'],
+  ['#ufo .hit', 'The UFO'], ['#deer', 'The deer'], ['#camp .fire .hit', 'The campfire'], ['#owl .hit', 'The owl'], ['#snowman', 'The snowman'],
+  ['#blueberries .hit', 'The blueberry bushes'], ['#chanterelles .hit', 'The chanterelles'], ['#leavesHit', 'The fallen leaves'],
+];
+const landKeys = document.createElement('div');
+landKeys.className = 'land-keys';
+landKeys.setAttribute('role', 'toolbar');
+landKeys.setAttribute('aria-label', 'The landscape: things to discover. Arrow keys move between them.');
+const keySpots = KEY_SPOTS.map(([sel, label]) => {
+  const el = $(sel);
+  if (!el) return null;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.tabIndex = -1; btn.setAttribute('aria-label', label);
+  btn.addEventListener('click', () => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  landKeys.append(btn);
+  return { el, btn };
+}).filter(Boolean);
+// is the thing there right now? (drawn, not faded out, and it would take a tap)
+const spotThere = ({ el }) => {
+  const r = el.getBoundingClientRect();
+  if (!(r.width > 0 || r.height > 0)) return false;
+  for (let e = el; e && e.tagName !== 'svg'; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    // (pointer-events only on the thing itself: a group may switch taps off and its tap area back on)
+    if (cs.visibility === 'hidden' || (e === el && cs.pointerEvents === 'none') || +cs.opacity < 0.05) return false;
+  }
+  return true;
+};
+const placeSpot = ({ el, btn }) => { // lay the button over its thing (at least 28 px, so the ring is easy to see)
+  const r = el.getBoundingClientRect(), h = $('.hero').getBoundingClientRect(), w = Math.max(28, r.width + 8), ht = Math.max(28, r.height + 8);
+  btn.style.left = `${(r.left + r.width / 2 - w / 2 - h.left).toFixed(1)}px`; btn.style.top = `${(r.top + r.height / 2 - ht / 2 - h.top).toFixed(1)}px`;
+  btn.style.width = `${w.toFixed(1)}px`; btn.style.height = `${ht.toFixed(1)}px`;
+};
+const focusSpot = (spot) => {
+  keySpots.forEach((s) => { s.btn.tabIndex = s === spot ? 0 : -1; });
+  placeSpot(spot);
+  spot.btn.focus({ preventScroll: false });
+};
+if (keySpots.length) {
+  keySpots[0].btn.tabIndex = 0; // the cottage: always there
+  $('.hero').append(landKeys);
+  landKeys.addEventListener('focusin', (e) => {
+    keySpots.forEach((s) => { s.btn.hidden = !spotThere(s) && s.btn !== e.target; });
+    const spot = keySpots.find((s) => s.btn === e.target);
+    if (!spot) return;
+    if (!spotThere(spot) && spot !== keySpots[0]) focusSpot(keySpots[0]); else placeSpot(spot);
+  });
+  landKeys.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step && e.key !== 'Home' && e.key !== 'End') return;
+    const there = keySpots.filter(spotThere), at = there.findIndex((s) => s.btn === document.activeElement);
+    if (!there.length) return;
+    e.preventDefault();
+    focusSpot(e.key === 'Home' ? there[0] : e.key === 'End' ? there[there.length - 1] : there[(at + step + there.length) % there.length]);
+  });
+  addEventListener('resize', () => { const spot = keySpots.find((s) => s.btn === document.activeElement); if (spot) placeSpot(spot); });
+}
+
 // this file ran to its end (the build checks this in a real browser)
 document.documentElement.dataset.boot += ' schedule';
