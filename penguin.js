@@ -135,7 +135,9 @@ async function penguinRoute(steps) {
   // where each step starts, and how fast it walks there (0: not a walk, or walking on the spot)
   let q = pos;
   const starts = steps.map((st) => { const a = q; q = st.to || q; return a; });
-  const speedOf = (j) => (steps[j] && steps[j].pose === 'walk' && steps[j].to ? Math.hypot(steps[j].to[0] - starts[j][0], steps[j].to[1] - starts[j][1]) / steps[j].ms : 0);
+  // the same goes for the tractor, the kayak and swimming, which take longer to get going (GLIDE: milliseconds)
+  const GLIDE = { walk: 240, drive: 650, paddle: 600, swim: 450 };
+  const speedOf = (j) => (steps[j] && GLIDE[steps[j].pose] && steps[j].to ? Math.hypot(steps[j].to[0] - starts[j][0], steps[j].to[1] - starts[j][1]) / steps[j].ms : 0);
   const headingOf = (j) => (steps[j] && steps[j].to ? Math.sign(steps[j].to[0] - starts[j][0]) : 0);
   for (const [i, s] of steps.entries()) {
     if (routeAbort) break; // the outing was ended (an error, or it ran far too long)
@@ -145,8 +147,8 @@ async function penguinRoute(steps) {
     // Each leg of a route has its own speed. At both ends of a leg the pace blends towards its neighbour's: from a
     // standstill (0) next to anything that isn't a walk, the average of the two speeds between two walks, and nearly
     // a stop where it turns back on itself. p0, p1: the pace at the start and the end, as a share of this leg's own.
-    const mine = speedOf(i), walking = mine > 0, ramp = walking ? Math.min(0.3, 240 / s.ms) : 0;
-    const joint = (j) => (!speedOf(j) ? 0 : headingOf(j) * headingOf(i) < 0 ? 0.25 : Math.max(0.4, Math.min(1.8, (speedOf(j) + mine) / (2 * mine))));
+    const mine = speedOf(i), walking = mine > 0, ramp = walking ? Math.min(0.3, GLIDE[s.pose] / s.ms) : 0;
+    const joint = (j) => (!speedOf(j) || steps[j].pose !== s.pose ? 0 : headingOf(j) * headingOf(i) < 0 ? 0.25 : Math.max(0.4, Math.min(1.8, (speedOf(j) + mine) / (2 * mine))));
     const p0 = walking ? joint(i - 1) : 1, p1 = walking ? joint(i + 1) : 1;
     const area = ramp * (1 + p0) / 2 + (1 - 2 * ramp) + ramp * (1 + p1) / 2;
     const pace = (k) => (k < ramp ? p0 + (1 - p0) * k / ramp : k > 1 - ramp ? p1 + (1 - p1) * (1 - k) / ramp : 1); // how fast
@@ -179,7 +181,7 @@ async function penguinRoute(steps) {
         if (s.pose === 'hop') lift = Math.sin(Math.PI * k) * 4;
         if (s.pose === 'read') pose = 'translate(0 1.3) rotate(-5)'; // sitting on the veranda chair
         if (s.pose === 'sit') pose = 'translate(0 1.6) rotate(-4)';  // sitting on the picnic blanket
-        if (s.pose === 'drive') { pose = `translate(0 2.9) rotate(${(Math.sin(t / 140) * 1.2).toFixed(1)})`; moveTractor(x, y, dir); } // on the tractor seat
+        if (s.pose === 'drive') { pose = `translate(0 2.9) rotate(${(Math.sin(t / 140) * 1.2).toFixed(1)})`; } // on the tractor seat (the tractor itself: below, once we know which way it faces)
         if (s.pose === 'chop') pose = `rotate(${(k < 0.6 ? -6 * k / 0.6 : k < 0.72 ? -6 + 16 * (k - 0.6) / 0.12 : 10 - 10 * Math.min(1, (k - 0.72) / 0.28)).toFixed(1)})`; // lean back, then into the swing
         if (s.pose === 'bend') pose = `rotate(${(Math.sin(Math.PI * k) * 42).toFixed(0)})`; // down to pick something up, and back
         const swimming = s.pose === 'swim', paddling = s.pose === 'paddle' || s.pose === 'drive'; // both sit, cut off at the waist
@@ -187,8 +189,9 @@ async function penguinRoute(steps) {
         pg.classList.toggle('kayak', s.pose === 'paddle');
         placePenguin(x, y, perspective(y), (swimming ? 2.5 : 0) - lift); // nearer is bigger
         if (s.pose === 'walk') stepPrint(x, y, pg); else if (s.pose !== 'wait') lastPrint = null;
-        const turning = Math.min(1, (t - turnedAt) / 170), facing = dir * (turning < 1 ? -Math.cos(Math.PI * turning) : 1);
+        const turning = Math.min(1, (t - turnedAt) / (s.pose === 'drive' ? 520 : 170)), facing = dir * (turning < 1 ? -Math.cos(Math.PI * turning) : 1);
         setAttr(flip, 'transform', facing === 1 ? '' : `scale(${(Math.abs(facing) < 0.1 ? 0.1 * (Math.sign(facing) || 1) : facing).toFixed(2)} 1)`);
+        if (s.pose === 'drive') moveTractor(x, y, dir, facing);
         setAttr(waddle, 'transform', pose);
         setAttr(waddle, 'clip-path', swimming || paddling ? `url(#${paddling ? 'pgClipKayak' : 'pgClip'})` : null);
         const rip = swimming ? '0.6' : '0';

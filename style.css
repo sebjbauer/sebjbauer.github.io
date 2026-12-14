@@ -330,9 +330,13 @@ kbd {
 .skater { display: none; }
 [data-frozen="yes"][data-daylight="yes"] .skater { display: inline; } /* skating by day only */
 .sk-glide { animation: glide 12s ease-in-out infinite; }
-.sk-flip { transform-box: fill-box; transform-origin: center; animation: glide-flip 12s steps(1) infinite; }
+.sk-flip { transform-box: fill-box; transform-origin: center; animation: glide-flip 12s linear infinite; }
 @keyframes glide { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(268px); } } /* turns before the jetty */
-@keyframes glide-flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+/* it turns around over three quarters of a second at each end, where the glide has slowed to nothing */
+@keyframes glide-flip { 0%, 47% { transform: scaleX(1); } 53%, 94% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+/* the free leg pushes off and comes back, stroke after stroke (it swings about the hip) */
+.sk-free { transform-origin: 1px -6px; animation: sk-push 1.5s ease-in-out infinite alternate; }
+@keyframes sk-push { from { transform: rotate(-14deg); } to { transform: rotate(20deg); } }
 .sk-spin { transform-box: fill-box; transform-origin: center; }
 .skater.spin .sk-spin { animation: pirouette .9s ease-in-out; }
 @keyframes pirouette { 25% { transform: scaleX(-1); } 50% { transform: scaleX(1); } 75% { transform: scaleX(-1); } }

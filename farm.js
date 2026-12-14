@@ -59,13 +59,16 @@ function orcaSwim(force = false) {
       orca.classList.remove('under');
       // it breathes: about 5 s at the surface, 1.5 s under, a puff of breath as it comes up
       const c = ((t - t0) / 1000) % 6.5;
-      let down = c < 5 ? 0 : c < 5.5 ? (c - 5) / 0.5 * 10 : c < 6 ? 10 : 10 * (1 - (c - 6) / 0.5);
+      // (going under and coming up start and end gently, and it tips its nose down to dive and up to surface)
+      const sm = (q) => q * q * (3 - 2 * q);
+      let down = c < 5 ? 0 : c < 5.5 ? sm((c - 5) / 0.5) * 10 : c < 6 ? 10 : 10 * (1 - sm((c - 6) / 0.5));
+      const pitch = c >= 5 && c < 5.5 ? Math.sin(Math.PI * (c - 5) / 0.5) * 14 : c >= 6 ? -Math.sin(Math.PI * (c - 6) / 0.5) * 12 : 0;
       // it comes up out in the lake at the start, and dives away at the end
-      const rise = Math.min(1, (t - t0) / 900), sink = Math.min(1, (1 - u) * len / 9);
+      const rise = sm(Math.min(1, (t - t0) / 900)), sink = sm(Math.min(1, (1 - u) * len / 9));
       down = 10 - (10 - down) * Math.min(rise, sink);
       if (lastC < 6 && c >= 6) { orca.classList.remove('blow'); void orca.getBoundingClientRect(); orca.classList.add('blow'); }
       lastC = c;
-      body = `translate(0 ${(ORCA_CRUISE + down).toFixed(2)})`;
+      body = `translate(0 ${(ORCA_CRUISE + down + Math.sin(t / 900) * 0.35).toFixed(2)})${pitch ? ` rotate(${pitch.toFixed(1)} 0 -3.2)` : ''}`; // and a slow roll with the water
     }
     orcaBody.setAttribute('transform', body);
     orca.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${perspective(y, 463).toFixed(3)})`);
@@ -192,12 +195,12 @@ function farmRevealClear() { fieldAfter.innerHTML = ''; revealPath.setAttribute(
 const tractor = $('#tractor'), gulls = $('#gulls'), gullEls = [...gulls.children];
 const PARK = [873, 452];
 let tractorX = PARK[0], tractorRoll = 0, lastTx = PARK[0];
-function moveTractor(x, y, dir) { // x, y: where the penguin sits
+function moveTractor(x, y, dir, face = dir) { // x, y: where the penguin sits; face: dir, or on its way there while the tractor turns around (1 … -1)
   const s = perspective(y); // the same size as the penguin driving it
-  const gx = x + 3.8 * dir * s, gy = y + 4.5 * s; // the tractor's ground point (the seat is 3.8 behind it, 6 up)
+  const gx = x + 3.8 * face * s, gy = y + 4.5 * s; // the tractor's ground point (the seat is 3.8 behind it, 6 up)
   tractorX = gx;
   tractorRoll += (gx - lastTx) * dir / s; lastTx = gx;
-  tractor.setAttribute('transform', `translate(${gx.toFixed(2)} ${gy.toFixed(2)}) scale(${(dir * s).toFixed(3)} ${s.toFixed(3)})`);
+  tractor.setAttribute('transform', `translate(${gx.toFixed(2)} ${gy.toFixed(2)}) scale(${((Math.abs(face) < 0.08 ? 0.08 * (Math.sign(face) || 1) : face) * s).toFixed(3)} ${s.toFixed(3)})`);
   tractor.querySelector('.tr-rear').setAttribute('transform', `translate(-3.6 -3) rotate(${(tractorRoll / 3 * 57.3).toFixed(0)})`);
   tractor.querySelector('.tr-front').setAttribute('transform', `translate(5 -1.7) rotate(${(tractorRoll / 1.7 * 57.3).toFixed(0)})`);
   tractor.querySelector('.tr-reel-spokes').setAttribute('transform', `rotate(${(-tractorRoll * 40).toFixed(0)} 8.6 -3.4)`);

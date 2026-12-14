@@ -241,6 +241,12 @@ Nothing changes speed in an instant, and legs and wheels follow the ground actua
 - **The cyclist** pedals with both legs and its wheels turn (`cyclePose`); it stops pedalling while tucked, braking or standing.
 - **The penguin** (`penguinRoute` in penguin.js) starts and stops gradually, blends its pace between the legs of a route, waddles as much as it is moving, and takes a sixth of a second to turn around.
 - **The moose and the cows** (valley.js) set off and stop gradually; their legs swing with their speed and stand straight when they stop.
+- **The tractor, the kayak and the swimming penguin** get going and stop more slowly than a walk (`GLIDE` in penguin.js); the tractor takes half a second to turn around.
+- **The downhill skier** (`ski` in passersby.js) picks up speed, carves round the corners of the run and brakes at the bottom.
+- **The ice skater** (style.css) pushes off with the free leg, stroke after stroke, and turns around over three quarters of a second at each end.
+- **The hockey players** (valley.js) build up speed, glide on and swing round, leaning the way they skate.
+- **The geese and cranes** each beat their wings in their own time.
+- **The orca** (farm.js) goes under and comes up gently, nose down to dive and up to surface, and rolls slightly with the water.
 
 ## How the penguin decides what to do (the rules)
 

@@ -321,12 +321,16 @@ async function ski() {
   skier.classList.add('out');
   // up the chairlift first
   await animate(9000, (k) => { const [x, y] = liftAt(LIFT.up, k); skier.setAttribute('transform', `translate(${x.toFixed(1)} ${(y + 3.4).toFixed(1)})`); });
-  await travel(skier, $('#skiRun'), 7000, {
-    onStep: (p, q) => {
-      // skis follow the slope; mirror the skier when the zigzag turns left
-      const left = q.x < p.x, slope = Math.atan2(q.y - p.y, Math.abs(q.x - p.x)) * 180 / Math.PI;
-      skier.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})${left ? ' scale(-1 1)' : ''} rotate(${(slope * 0.6).toFixed(1)})`);
-    },
+  // Down the run: it picks up speed and brakes at the bottom, and it carves round the corners of the zigzag (the
+  // line is rounded off, and the skier swings over from one side to the other through each turn, not in one frame).
+  const run = $('#skiRun'), runLen = run.getTotalLength();
+  await animate(7000, (k) => {
+    const e = k < 0.85 ? 0.92 * (k / 0.85) ** 1.35 : 0.92 + 0.08 * (1 - (1 - (k - 0.85) / 0.15) ** 2);
+    const at = runLen * e, a = pointAt(run, Math.max(0, at - 5)), m = pointAt(run, at), b = pointAt(run, Math.min(runLen, at + 5));
+    const x = (a.x + 2 * m.x + b.x) / 4, y = (a.y + 2 * m.y + b.y) / 4;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    const side = Math.max(-1, Math.min(1, dx / d * 2.2)), slope = Math.min(55, Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI); // skis follow the slope
+    skier.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(Math.abs(side) < 0.15 ? 0.15 * (Math.sign(side) || 1) : side).toFixed(2)} 1) rotate(${(slope * 0.6).toFixed(1)})`);
   });
   skier.classList.remove('out');
 }
@@ -335,6 +339,7 @@ async function ski() {
 // north (towards Sweden, right) in spring. Leading the V is the hardest work, so now and then
 // the lead goose drops back and one from the front of the other arm takes over.
 const geese = [...document.querySelectorAll('#birds .goose')];
+geese.forEach((g) => { g.querySelector('.b').style.animationDelay = `${(-Math.random() * 0.9).toFixed(2)}s`; }); // every bird beats its wings in its own time
 let vLead = 0, vArms = [[1, 2, 3], [4, 5, 6]], vSide = 0, vTimers = [];
 function formation() {
   const at = (g, x, y) => { geese[g].style.transform = `translate(${x}px, ${y}px)`; };

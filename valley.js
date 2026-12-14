@@ -279,7 +279,7 @@ async function hockeyGame() {
   $('#skater').classList.add('away');
   hockey.classList.add('on');
   const R = { x0: 1008, x1: 1264, y0: 464, y1: 482 }, mouth = [465.5, 474];
-  const P = [{ x: 1085, y: 471, aim: 1264, speed: 24 }, { x: 1188, y: 474, aim: 1008, speed: 22 }].map((p) => ({ ...p, cool: 0, dir: Math.sign(p.aim - 1136), hop: 0 }));
+  const P = [{ x: 1085, y: 471, aim: 1264, speed: 24 }, { x: 1188, y: 474, aim: 1008, speed: 22 }].map((p) => ({ ...p, cool: 0, dir: Math.sign(p.aim - 1136), hop: 0, vx: 0, vy: 0, face: Math.sign(p.aim - 1136) }));
   const puck = { x: 1136, y: 472, vx: 0, vy: 0 };
   // the referee skates (well, waddles) out to the far side of the rink
   const referee = penguinRoute([
@@ -309,9 +309,13 @@ async function hockeyGame() {
       P.forEach((p) => {
         p.cool -= dt;
         const tx = puck.x - Math.sign(p.aim - 1136) * 3, ty = puck.y + Math.sin(t / 700 + p.speed) * 1.5;
-        const dx = tx - p.x, dy = (ty - p.y) * 2.5, d = Math.hypot(dx, dy) || 1, v = Math.min(d, p.speed * dt);
-        p.x += (dx / d) * v; p.y += (dy / d) * v / 2.5;
-        if (Math.abs(dx) > 0.5) p.dir = Math.sign(dx);
+        // on skates nobody stops or turns at once: they build up speed, glide on, and swing round
+        const dx = tx - p.x, dy = (ty - p.y) * 2.5, d = Math.hypot(dx, dy) || 1, top = p.speed * Math.min(1, 0.25 + d / 5);
+        const grip = 1 - Math.exp(-dt / 0.3);
+        p.vx += (dx / d * top - p.vx) * grip; p.vy += (dy / d * top / 2.5 - p.vy) * grip;
+        p.x = Math.max(R.x0, Math.min(R.x1, p.x + p.vx * dt)); p.y = Math.max(R.y0, Math.min(R.y1, p.y + p.vy * dt));
+        if (Math.abs(p.vx) > 2.5) p.dir = Math.sign(p.vx);
+        p.face += (p.dir - p.face) * (1 - Math.exp(-dt / 0.09));
         if (p.cool <= 0 && Math.hypot(puck.x - p.x - 4 * p.dir, (puck.y - p.y) * 2) < 4) {
           const gx = p.aim, gy = 468 + Math.random() * 8, gd = Math.hypot(gx - puck.x, (gy - puck.y) * 2);
           puck.vx = (gx - puck.x) / gd * 90; puck.vy = (gy - puck.y) / gd * 45;
@@ -321,9 +325,10 @@ async function hockeyGame() {
       P.forEach((p, i) => {
         const jump = p.hop && t - p.hop < 500 ? Math.sin((t - p.hop) / 500 * Math.PI) * 3 : 0;
         const s = perspective(p.y, 473);
-        hockeyPlayers[i].setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y - jump).toFixed(1)}) scale(${(p.dir * s).toFixed(3)} ${s.toFixed(3)})`);
+        const face = Math.abs(p.face) < 0.12 ? 0.12 * (Math.sign(p.face) || 1) : p.face, lean = Math.max(-7, Math.min(7, p.vx * 0.3)); // leaning the way they skate
+        hockeyPlayers[i].setAttribute('transform', `translate(${p.x.toFixed(2)} ${(p.y - jump).toFixed(2)}) rotate(${lean.toFixed(1)}) scale(${(face * s).toFixed(3)} ${s.toFixed(3)})`);
       });
-      puckEl.setAttribute('transform', `translate(${puck.x.toFixed(1)} ${puck.y.toFixed(1)})`);
+      puckEl.setAttribute('transform', `translate(${puck.x.toFixed(2)} ${puck.y.toFixed(2)})`);
       // the nearer player (lower on the ice) is drawn in front of the other
       if (Math.abs(P[0].y - P[1].y) > 0.3) {
         const [far, near] = P[0].y < P[1].y ? hockeyPlayers : [hockeyPlayers[1], hockeyPlayers[0]];
