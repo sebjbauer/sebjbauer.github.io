@@ -591,7 +591,7 @@ Most of what happens in the landscape is 10 to 20 pixels tall. The lens shows th
 times as large, live.
 
 - **On and off:** it is off until the round button in the bottom right corner of the landscape turns it on
-  (filled white while on); the choice is remembered.
+  (filled white while on). It is off again on every new visit.
 - **With a mouse:** while on, it follows the pointer over the scene (not over the text).
 - **On a phone:** while on, press and hold the landscape for a moment, then move the finger. The glass sits
   above the finger. Turning it on shows a short message saying so.

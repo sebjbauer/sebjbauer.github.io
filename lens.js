@@ -155,8 +155,8 @@
   addEventListener('resize', () => { if (shown) hide(); });
 
   /* ---- the mouse: the lens follows it over the scene (not over the text) ---- */
-  let on = false; // off until the button turns it on
-  try { on = localStorage.getItem('lens') === 'on'; } catch { /* private mode */ }
+  let on = false; // off on every visit, until the button turns it on (not remembered)
+  try { localStorage.removeItem('lens'); } catch { /* private mode */ } // (an earlier version remembered the choice)
   hero.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     if (!on || e.buttons || e.target.closest('.hero-text, a, button, input')) { if (shown || pending) hide(); return; }
@@ -164,7 +164,7 @@
   });
   hero.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && (shown || pending)) hide(); });
   addEventListener('scroll', () => { if (shown && !holding) hide(); }, { passive: true });
-  // the button in the corner turns it on and off (remembered)
+  // the button in the corner turns it on and off
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'lens-btn';
   btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -172,7 +172,6 @@
   label();
   btn.addEventListener('click', () => {
     on = !on; label();
-    try { localStorage.setItem('lens', on ? 'on' : 'off'); } catch { /* private mode */ }
     if (!on) hide();
     else if (matchMedia('(hover: none)').matches && typeof toast === 'function') toast('Press and hold the landscape to look closer.');
   });
