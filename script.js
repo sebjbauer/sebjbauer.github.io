@@ -532,7 +532,7 @@ function renderTrees() {
   groundY = (x) => { x = Math.round(x); for (let d = 0; d < 20; d++) { if (yAt[x + d] !== undefined) return yAt[x + d]; if (yAt[x - d] !== undefined) return yAt[x - d]; } return 446; };
   const pine = (x, y, h) => {
     const w = h * 0.55;
-    return `<path d="M${x} ${y - h} L${x - w * .3} ${y - h * .6} L${x - w * .16} ${y - h * .6} L${x - w * .42} ${y - h * .28} L${x - w * .26} ${y - h * .28} L${x - w * .5} ${y} L${x + w * .5} ${y} L${x + w * .26} ${y - h * .28} L${x + w * .42} ${y - h * .28} L${x + w * .16} ${y - h * .6} L${x + w * .3} ${y - h * .6} Z"/>`;
+    return `<path style="--sd:-${((x * 37) % 43) / 10}s" d="M${x} ${y - h} L${x - w * .3} ${y - h * .6} L${x - w * .16} ${y - h * .6} L${x - w * .42} ${y - h * .28} L${x - w * .26} ${y - h * .28} L${x - w * .5} ${y} L${x + w * .5} ${y} L${x + w * .26} ${y - h * .28} L${x + w * .42} ${y - h * .28} L${x + w * .16} ${y - h * .6} L${x + w * .3} ${y - h * .6} Z"/>`;
   };
   let seed = 3, out = '';
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -581,7 +581,7 @@ function fitLandscape() {
   // summit cross (18 units above the peak, at y = 102 in the drawing) stays below the greeting text
   let height = '', bottom = '';
   if (!narrow && !document.querySelector('.card')) {
-    const hero = $('.hero').getBoundingClientRect(), textBottom = $('.hero-time').getBoundingClientRect().bottom - hero.top;
+    const hero = $('.hero').getBoundingClientRect(), textBottom = ($('#daylight') || $('.hero-time')).getBoundingClientRect().bottom - hero.top;
     const room = ((hero.height - textBottom - 20) / (520 - 102)) * 520; // tallest landscape that keeps the cross clear
     const h = Math.max(hero.height * 0.5, Math.min(hero.height * 0.66, room));
     // the drawing always spans the full width; if even that is too big, let it sit a little lower

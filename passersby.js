@@ -64,6 +64,8 @@ function alongRoad(el, { reverse = false, back = !reverse, speed = 70, onStep, t
         const s = perspective(p.y, 474); // bigger where the road comes nearer
         const facing = (towardsLake ? 1 : -1) * (turn >= 0 ? Math.cos(Math.PI * turn) : 1); // 1 → -1 while turning
         el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${(s * (Math.abs(facing) < 0.08 ? 0.08 * (Math.sign(facing) || 1) : facing)).toFixed(3)} ${s.toFixed(3)})`);
+        castFigure(el.__shadow ??= shadowFor(el), p.x, 12, 3.4, facing);
+        if (typeof herdNotices === 'function') herdNotices(p.x); // the cows look up as it passes
         if (onStep) onStep(t, p, moved, turn >= 0 ? 0 : v || 0);
       }
       if (!over) requestAnimationFrame(step);
@@ -224,6 +226,7 @@ async function triathlon(force = false) {
   await travel(swimmer, $('#swimLane'), 11000, { onStep: (p, q, t) => {
     swimmer.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${perspective(p.y, 474).toFixed(3)})`); // drawn facing left, the way it swims
     swimmer.classList.toggle('alt', Math.sin(t / 260) > 0);
+    wakeRing('swimmer', p.x + 4, p.y + 0.4, 3.2);
   } });
   swimmer.classList.remove('out');
   // up the ladder of the small jetty and along it to the road (transition)

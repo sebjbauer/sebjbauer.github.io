@@ -212,6 +212,14 @@ function applyWeather(w) {
   // the wind across the picture in km/h (+ blows to the right): rain, snow, leaves and the balloon follow it
   live.windX = kmh < 2 ? 0 : kmh * Math.sin((dir + 180) * Math.PI / 180);
   document.documentElement.style.setProperty('--smoke-dx', dx.toFixed(1) + 'px');
+  // the wind in the trees and the flag: the pines lean downwind and sway, more and faster the harder it blows.
+  // (Only from a light breeze up, and on phones only in a strong wind: swaying trees redraw the whole forest.)
+  const root = document.documentElement;
+  root.dataset.wind = !reduceMotion && kmh >= (innerWidth < 720 ? 18 : 7) ? 'on' : 'off';
+  root.style.setProperty('--sway', Math.min(2.6, 0.25 + kmh * 0.07).toFixed(2) + 'deg');
+  root.style.setProperty('--lean', (-Math.max(-2.2, Math.min(2.2, live.windX * 0.06))).toFixed(2) + 'deg');
+  root.style.setProperty('--sway-t', Math.max(1.7, 4.2 - kmh * 0.07).toFixed(2) + 's');
+  root.style.setProperty('--flag-t', Math.max(0.9, 3.4 - kmh * 0.07).toFixed(2) + 's');
   document.documentElement.style.setProperty('--smoke-dy', (-26 * (1 - 0.6 * push)).toFixed(1) + 'px');
   // a rainbow when it rained in the last hours and the sun is out again (shown by day only, see CSS)
   const raining = (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
@@ -555,11 +563,26 @@ function setupDeer() {
     const twilight = d > 0.15 && d < 0.92;
     deer.classList.toggle('show', twilight && !deer.classList.contains('fled'));
   });
-  deer.addEventListener('click', () => {
+  const flee = () => {
+    if (deer.classList.contains('flee')) return;
     deer.classList.add('flee');
     toast('The deer slipped back into the forest.');
-    setTimeout(() => { deer.classList.remove('show'); deer.classList.add('fled'); }, 1200);
+    setTimeout(() => { deer.classList.remove('show', 'alert'); deer.classList.add('fled'); }, 1200);
     setTimeout(() => { deer.classList.remove('flee', 'fled'); paintSky(); }, 90000);
+  };
+  deer.addEventListener('click', flee);
+  // It is shy. When the mouse comes near it stops grazing and lifts its head; come closer quickly and it
+  // bolts. Move slowly and it lets you come right up to it.
+  let lastX = 0, lastY = 0, lastT = 0, speed = 0;
+  $('.hero').addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const dt = Math.max(1, e.timeStamp - lastT);
+    speed = 0.7 * speed + 0.3 * Math.min(3, Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt); // pixels per millisecond
+    lastX = e.clientX; lastY = e.clientY; lastT = e.timeStamp;
+    if (!deer.classList.contains('show') || deer.classList.contains('flee')) return;
+    const r = deer.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    deer.classList.toggle('alert', d < 170);
+    if (d < 95 && speed > 0.32) { flee(); if (typeof earnBadge === 'function') earnBadge('deer'); }
   });
 }
 
@@ -624,4 +647,33 @@ setInterval(fetchWeather, 15 * 60 * 1000);
 setInterval(applyHoliday, 60 * 1000);
 if (params.has('star')) setTimeout(shootingStar, 800); // preview: ?star
 // this file ran to its end (the build checks this in a real browser)
+/* ---------------- today's daylight, on a strip under the clock ---------------- */
+// From sunrise to sunset today on a 24-hour strip, with the longest and the shortest day of the year to compare:
+// in Stockholm that is 18½ hours against 6. Worked out for where I am, with the same sun as the sky above.
+(function daylightStrip() {
+  const box = $('#daylight');
+  if (!box) return;
+  const part = (c) => box.querySelector(c), pct = (h) => `${(Math.max(0, Math.min(24, h)) / 24 * 100).toFixed(2)}%`;
+  const span = (el, a, b) => { el.style.left = pct(a); el.style.width = `${((Math.min(24, b) - Math.max(0, a)) / 24 * 100).toFixed(2)}%`; };
+  const hm = (hrs) => { const m = Math.round(hrs * 60); return `${Math.floor(m / 60)} h ${m % 60} min`; };
+  const clock = (h) => { const m = Math.round(((h % 24) + 24) % 24 * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  let drawn = '';
+  skyHooks.push(({ h, sunT }) => {
+    part('.dl-now').style.left = pct(h);
+    const place = skyPlace ?? base(), year = (skyDate ?? new Date()).getFullYear();
+    const key = `${place.lat} ${year} ${sunT.rise.toFixed(2)} ${sunT.set.toFixed(2)}`;
+    if (key === drawn) return;
+    drawn = key;
+    const long = sunTimes(place, new Date(Date.UTC(year, 5, 21, 11))), short = sunTimes(place, new Date(Date.UTC(year, 11, 21, 11)));
+    const [most, least] = place.lat >= 0 ? [long, short] : [short, long]; // (south of the equator it is the other way round)
+    span(part('.dl-long'), most.rise, most.set);
+    span(part('.dl-today'), sunT.rise, sunT.set);
+    part('.dl-t0').style.left = pct(least.rise); part('.dl-t1').style.left = pct(least.set);
+    const today = sunT.set - sunT.rise;
+    $('#daylightText').innerHTML = `${hm(today)} of daylight today<span class="dl-range"> · shortest day ${hm(least.set - least.rise)}, longest ${hm(most.set - most.rise)}</span>`;
+    box.title = `Sunrise ${clock(sunT.rise)}, sunset ${clock(sunT.set)}. The paler band is the longest day of the year, the two ticks mark the shortest, the line is now.`;
+  });
+  if (lastSky.sunT) paintSky();
+})();
+
 document.documentElement.dataset.boot += ' extras';

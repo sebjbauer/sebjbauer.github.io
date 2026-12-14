@@ -215,6 +215,20 @@ kbd {
 .hero-text { isolation: isolate; }
 /* The landscape with a keyboard (schedule.js): invisible buttons over the things you can tap. They take no mouse or
    touch (the drawing below does); with the keyboard, the one in focus shows a ring and its name. */
+/* the magnifying glass (lens.js): a round window on a copy of the scene, three times as large */
+.lens { position: absolute; left: 0; top: 0; z-index: 3; width: 180px; height: 180px; border-radius: 50%; overflow: hidden; pointer-events: none;
+  background: var(--sky-bot); border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .55);
+  opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+.lens.on { opacity: 1; visibility: visible; transition: opacity .16s; }
+.lens-btn { position: absolute; right: 14px; bottom: 14px; z-index: 3; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; display: none; place-items: center;
+  background: rgba(0, 0, 0, .3); color: #fff; cursor: pointer; transition: opacity .2s, background .2s; }
+.lens-btn:hover { background: rgba(0, 0, 0, .5); }
+.lens-btn[aria-pressed="false"] { opacity: .5; }
+.lens-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .lens-btn { display: grid; } }
+@media (max-width: 720px) { .lens { width: 150px; height: 150px; } }
+.card .lens, .card .lens-btn { display: none; }
+.world { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } /* a long press brings up the lens, not a menu */
 .land-keys { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .land-keys button { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; background: none; border-radius: 8px; pointer-events: none; }
 .land-keys button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 4px rgba(0, 0, 0, .55); }
@@ -235,6 +249,16 @@ kbd {
 .hero-place .i { width: 1.05em; height: 1.05em; }
 .hero-time { font-size: 15px; color: var(--hero-soft); margin: 14px 0 0; }
 .hero-clock { white-space: nowrap; } /* the time sentence never breaks in the middle */
+/* today's daylight: a 24-hour strip, midnight to midnight. Yellow: from sunrise to sunset today. The paler band
+   behind it: the longest day of the year. The two ticks: sunrise and sunset on the shortest day. The line: now. */
+.daylight { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; height: 16px; font-size: 12.5px; color: var(--hero-soft); white-space: nowrap; }
+.dl-bar { position: relative; flex: 0 0 auto; width: min(190px, 46vw); height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--hero-ink) 16%, transparent); }
+.dl-bar i { position: absolute; top: 0; height: 100%; }
+.dl-long { border-radius: 3px; background: color-mix(in srgb, var(--hero-ink) 22%, transparent); }
+.dl-today { border-radius: 3px; background: #F4C95D; }
+.dl-bar .dl-tick { top: -3px; height: 12px; width: 1px; background: var(--hero-ink); opacity: .7; }
+.dl-bar .dl-now { top: -4px; height: 14px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--hero-ink); }
+@media (max-width: 560px) { .dl-range { display: none; } }
 
 /* ---------- microscope stars, birds, road, ice ---------- */
 .rainbow { opacity: 0; transition: opacity 4s; pointer-events: none; }
@@ -353,6 +377,20 @@ kbd {
 [data-snow="yes"] .rocks path { fill: #DCE2E7; }
 .shadows path { fill: var(--shadow-col, #1E2A20); opacity: var(--shadow-o, 0); }
 .shadows.on-water { opacity: .5; }
+/* the wind in the trees: each pine bends from its foot, leaning downwind and swaying (extras.js sets how much).
+   Not the fractal forest (science.js): its trees are far too detailed to redraw on every frame. */
+#trees path, #frontTrees path { transform-box: fill-box; transform-origin: 50% 100%; }
+[data-wind="on"] #trees:not(.fractal) path, [data-wind="on"] #frontTrees:not(.fractal) path { animation: sway var(--sway-t, 3.4s) ease-in-out infinite alternate; animation-delay: var(--sd, 0s); }
+@keyframes sway { from { transform: skewX(calc(var(--lean, 0deg) - var(--sway, 1deg))); } to { transform: skewX(calc(var(--lean, 0deg) + var(--sway, 1deg))); } }
+/* shadows under moving figures (badges.js) */
+.fig-shadow.fig-shadow { fill: var(--shadow-col, #1E2A20); stroke: none; opacity: var(--shadow-o, 0); }
+[data-snow="yes"] .fig-shadow.fig-shadow { fill: #4A5F80; }
+/* rings on the water: rain and wakes (badges.js) */
+.lake-rings ellipse { fill: none; stroke: #fff; stroke-width: .5; vector-effect: non-scaling-stroke; opacity: 0; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.lake-rings .ra { animation: ring-a 1.5s ease-out both; } .lake-rings .rb { animation: ring-b 1.5s ease-out both; }
+@keyframes ring-a { from { transform: scale(.5); opacity: var(--ro, .5); } to { transform: scale(var(--rs, 4)); opacity: 0; } }
+@keyframes ring-b { from { transform: scale(.5); opacity: var(--ro, .5); } to { transform: scale(var(--rs, 4)); opacity: 0; } }
+[data-daylight="no"] .lake-rings ellipse { stroke: #9FB6D0; }
 [data-snow="yes"] .shadows path { fill: #4A5F80; } /* bluish on snow */
 #shSnowman { display: none; } .snowman-shadow #shSnowman { display: inline; }
 .gravel { fill: none; stroke: #CDBF9E; stroke-width: 1.3; stroke-linecap: round; opacity: .75; }
@@ -530,7 +568,7 @@ kbd {
 [data-holiday="christmas"] .bbq { display: none; } /* the Christmas tree stands there */
 .flagpole .pole { stroke: #F3EEE6; stroke-width: .8; }
 .flagpole .knob { fill: #D9B44A; }
-.flagpole .flag { display: none; transform-box: fill-box; transform-origin: 0% 50%; animation: flag-wave 3.2s ease-in-out infinite; }
+.flagpole .flag { display: none; transform-box: fill-box; transform-origin: 0% 50%; animation: flag-wave var(--flag-t, 3.2s) ease-in-out infinite; } /* faster in more wind (extras.js) */
 .flagpole[data-flag="se"] .flag-se, .flagpole[data-flag="at"] .flag-at { display: inline; }
 @keyframes flag-wave { 0%, 100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(3deg) scaleX(.94); } }
 [data-holiday="christmas"] .flagpole { display: none; } /* the Christmas tree stands there */
@@ -585,6 +623,9 @@ kbd {
 [data-frozen="yes"] .vak { display: inline; }
 /* the penguin in and out of the sauna */
 .penguin { transition: opacity .35s; }
+/* it blinks */
+.pg-eye { transform-box: fill-box; transform-origin: center; animation: pg-blink 4.7s infinite; }
+@keyframes pg-blink { 0%, 95.5%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.1); } }
 .penguin.inside { opacity: 0; }
 .pg-steam { display: none; }
 .penguin.steamy .pg-steam { display: inline; }
@@ -910,6 +951,7 @@ kbd {
 .deer .antler { fill: none; stroke: #5A4632; stroke-width: .4; stroke-linecap: round; }
 .deer-head { transform-box: fill-box; transform-origin: 100% 100%; animation: graze 11s ease-in-out infinite; }
 .deer:not(.show) .deer-head { animation-play-state: paused; }
+.deer.alert .deer-head { animation: none; } /* head up: something is coming (extras.js) */
 @keyframes graze { 0%, 55%, 100% { transform: rotate(0); } 62%, 88% { transform: rotate(-58deg); } }
 .deer.flee .deer-body { transform: translateX(-45px); opacity: 0; } /* bounds off into the forest */
 
@@ -1330,7 +1372,7 @@ html:not([data-holiday="christmas"]) .xmas-lights circle,
 .screensaver, .screensaver * { cursor: none !important; }
 
 /* ---------- link-preview card (?card) ---------- */
-.card .nav, .card .hero-time, .card .weather, .card .birds, .card .iss, .card .toast { display: none !important; }
+.card .nav, .card .hero-time, .card .daylight, .card .weather, .card .birds, .card .iss, .card .toast { display: none !important; }
 .card .hero { height: 630px; min-height: 0; }
 .card .landscape { height: 69%; } /* the full drawing, no peaks cut off */
 .card .hero-text { top: 46px; left: 64px; }
@@ -1354,7 +1396,7 @@ html:not([data-holiday="christmas"]) .xmas-lights circle,
   @page { margin: 15mm 14mm; }
   html, body { background: #FFFFFF !important; color: #111111 !important; font-size: 10.5pt; }
   .nav, .skip-link, .gps, .toast, .copied-note, #timeline, .talk-map, .pub-cite, #cvDownload, .entry-links svg, .links svg,
-  .hero > :not(.hero-text), .hero::after, .hero-time, .hero-text::before, .badges { display: none !important; }
+  .hero > :not(.hero-text), .hero::after, .hero-time, .daylight, .hero-text::before, .badges { display: none !important; }
   .hero { height: auto !important; min-height: 0 !important; background: none !important; color: #111111 !important; overflow: visible; margin: 0 auto 6mm; max-width: 1180px; padding: 0 clamp(16px, 5vw, 64px); }
   .hero-text { position: static !important; opacity: 1 !important; max-width: none; }
   .hero h1 { font-size: 30pt !important; margin: 0 0 2mm; color: #111111 !important; }

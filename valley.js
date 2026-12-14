@@ -36,7 +36,7 @@ const herd = [[395, 447], [462, 455], [548, 444]].map(([x, y], i) => {
   cowsEl.insertAdjacentHTML('beforeend', `<g class="cow">${cowSVG}</g>`);
   const el = cowsEl.lastElementChild;
   return { el, flip: el.querySelector('.cow-flip'), head: el.querySelector('.head'), back: el.querySelector('.legs.back'), front: el.querySelector('.legs.front'),
-    x, y, tx: x, ty: y, dir: i === 1 ? -1 : 1, walking: false, until: performance.now() + 2000 + Math.random() * 6000, busy: false };
+    sh: shadowFor(el), x, y, tx: x, ty: y, dir: i === 1 ? -1 : 1, walking: false, until: performance.now() + 2000 + Math.random() * 6000, busy: false };
 });
 // now and then a cow swishes its tail
 every(3, 8, () => { if (!heroVisible() || reduceMotion) return; const c = herd[Math.floor(Math.random() * herd.length)].el; c.classList.add('swish'); setTimeout(() => c.classList.remove('swish'), 1000); });
@@ -50,9 +50,23 @@ function drawCow(c, t = 0) {
   c.back.setAttribute('transform', swing ? `rotate(${swing.toFixed(1)} -3.1 -2.6)` : '');
   c.front.setAttribute('transform', swing ? `rotate(${(-swing).toFixed(1)} 3 -2.6)` : '');
   const looking = performance.now() < (c.lookUntil || 0);
+  castFigure(c.sh, c.x, 8, 5.2, c.dir);
   c.head.setAttribute('transform', looking ? 'rotate(-14 4.2 -6.8)' : c.walking || c.busy ? '' : 'rotate(38 4.2 -6.8)'); // grazing: head down
 }
 herd.forEach((c) => drawCow(c));
+// The herd notices whoever comes along the road: the cows nearby stop grazing and lift their heads
+// until they have passed (passersby.js calls this for the cyclist, the runner and the skier).
+function herdNotices(x) {
+  const now = performance.now();
+  herd.forEach((c) => {
+    if (Math.abs(c.x - x) > 80 || c.busy || c.walking || c.road || c.el.classList.contains('sleep') || now < (c.noticed || 0)) return;
+    c.noticed = now + 250; // (checked a few times a second, not on every frame)
+    const news = !(now < (c.lookUntil || 0));
+    c.lookUntil = now + 700; c.until = Math.max(c.until, c.lookUntil + 1500 + Math.random() * 2500);
+    if (news) drawCow(c);
+    clearTimeout(c.lookT); c.lookT = setTimeout(() => drawCow(c), 760); // back to the grass
+  });
+}
 let cowRaf = 0, cowLast = 0, cowDrawn = 0;
 function cowStep(t) {
   const dt = Math.min(0.1, (t - (cowLast || t)) / 1000); cowLast = t;
@@ -361,6 +375,7 @@ peek.addEventListener('click', () => { earnBadge('peek'); peek.classList.remove(
 /* ---------------- the moose (älg) ---------------- */
 // Now and then a moose steps out of the Swedish forest, stops in the middle of the road to look
 // around, and walks on. A warning sign appears while it's there. Clicking it makes it hurry.
+const mooseShadow = shadowFor($('#moose'));
 const moose = $('#moose'), mooseLegs = moose.querySelector('.ms-legs'), mooseFlip = moose.querySelector('.ms-flip');
 let mooseOut = false, mooseHurry = false;
 function mooseCrossing(force = false) {
@@ -395,6 +410,7 @@ function mooseCrossing(force = false) {
         const phase = walked * 0.9, stride = Math.min(1.35, vel / 5.5); // the legs swing as far as it is moving: standing, they are straight
         moose.setAttribute('transform', `translate(${x.toFixed(2)} ${(y - Math.abs(Math.sin(phase)) * 0.3 * stride).toFixed(2)}) scale(${scale.toFixed(3)})`); // and a slight rise in each step
         mooseFlip.setAttribute('transform', dir < 0 ? 'scale(-1 1)' : '');
+        castFigure(mooseShadow, x, 13, 7.5);
         // walking legs: diagonal pairs swing together
         mooseLegs.setAttribute('d', hips.map(([hx, hy], i) => {
           const a = Math.sin(phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.3 * stride;

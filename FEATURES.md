@@ -571,6 +571,7 @@ The CV is written in LaTeX in `cv/cv.tex` (the top of the file explains the thre
 | Conference map, co-author map, time-lapse, screensaver | `maps.js` |
 | Cows, UFO, chairlift, owl, rowboat, ice hockey, moose, tent, snowman | `valley.js` |
 | How often each thing happens by itself, and the `?preview` addresses | `schedule.js` |
+| The magnifying glass | `lens.js` |
 | Ripples, ice cracks, ducklings, boids, Game of Life, backstage | `science.js` |
 | Contact card | `contact.vcf` |
 | Notes: the list of published notes / the notes themselves | `notes/notes.json` / `notes/*.md` |
@@ -583,6 +584,43 @@ The CV is written in LaTeX in `cv/cv.tex` (the top of the file explains the thre
 | Colours, fonts, layout, animations | `style.css` |
 
 Visitors who turned on "reduce motion" on their device don't get the moving effects (falling particles, shooting stars, walking hiker).
+
+## The magnifying glass (lens.js)
+
+Most of what happens in the landscape is 10 to 20 pixels tall. The lens shows the spot under the pointer three
+times as large, live.
+
+- **With a mouse:** it follows the pointer over the scene (not over the text). The round button in the bottom
+  right corner of the landscape turns it off and on; the choice is remembered.
+- **On a phone:** press and hold the landscape for a moment, then move the finger. The glass sits above the
+  finger. A short message says so once, on the first visit.
+- **How it works:** the lens holds a second copy of the whole scene in a shadow root (so no other script finds
+  it), with the same style sheet. Whatever the scripts change in the real scene is repeated in the copy
+  (a MutationObserver), CSS animations are set to the same moment, and the waves on the lake's canvas are copied
+  on every frame. The copy is made when the lens is first used and removed after half a minute without it.
+- **Not in the lens:** falling rain and snow, fog and window frost (they are in front of the scene, not in it).
+
+## Daylight strip (extras.js)
+
+Under the clock: a 24-hour strip, midnight to midnight. Yellow is today from sunrise to sunset, the paler band
+behind it the longest day of the year, the two ticks the shortest day, the line is now. The text gives the
+hours (the comparison is left out on phones). It uses the same sun as the sky, for the place I am at.
+
+## Things that react
+
+- **Cows** lift their heads while the cyclist, the runner or the skier passes (`herdNotices` in valley.js).
+- **The deer** stops grazing when the mouse comes near and bolts if it comes fast; move slowly and it stays
+  (extras.js). Bolting counts for the "Quiet steps" badge, as tapping it does.
+- **The ducks** hurry away from the orca, the ducklings after their mother (science.js).
+- **The penguin** has a flipper that swings with its steps, a head that stays steadier than its body and looks
+  up now and then, and it blinks (penguin.js, style.css).
+- **Water:** rain leaves rings on the lake; the kayak, the swimming penguin, the triathlon swimmer, the orca
+  and fleeing ducks leave a wake of rings (`lakeRings` and `wakeRing` in badges.js). Not on ice.
+- **Wind:** the pines lean downwind and sway, and the flag flaps faster, with the real wind speed (from 7 km/h;
+  on phones only from 18 km/h, because swaying trees redraw the forest on every frame). Set in `applyWeather`
+  in extras.js. The fractal forest does not sway.
+- **Shadows:** the penguin, cows, moose, tractor, skater and whoever is on the road cast shadows away from the
+  sun, longer when it is low, like the cottage (`castFigure` in badges.js; the sun comes from science.js).
 
 ## Science easter eggs (science.js)
 

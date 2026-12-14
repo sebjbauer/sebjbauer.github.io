@@ -122,6 +122,7 @@ async function penguinGrill() {
 function penguinWalk() { return penguinStroll(); }
 
 // write an attribute only when it changes (every write makes the browser restyle; null removes it)
+const pgFlipper = $('#penguin .pg-flipper'), pgHead = $('#penguin .pg-head'), pgShadow = shadowFor($('#penguin'));
 const setAttr = (el, name, v) => { if (el.getAttribute(name) !== v) { if (v === null) el.removeAttribute(name); else el.setAttribute(name, v); } };
 let pgDrawn = 0;
 // The penguin follows a route of steps. Poses: walk (waddle), slide (belly), jump, hop, bend, swim, paddle (kayak), wait.
@@ -165,20 +166,23 @@ async function penguinRoute(steps) {
         if (k < 1 && t - pgDrawn < 15) { requestAnimationFrame(step); return; } // at most 60 frames a second (phones run at 120)
         pgDrawn = t;
         const e = s.pose === 'slide' ? 1 - (1 - k) ** 2 : walking ? gone(k) : k; // slides slow down
-        let x = from[0] + (to[0] - from[0]) * e, y = from[1] + (to[1] - from[1]) * e, lift = 0, pose = ''; // y: where it is on the ground (its depth); lift: how high in the air
+        let x = from[0] + (to[0] - from[0]) * e, y = from[1] + (to[1] - from[1]) * e, lift = 0, pose = '', wing = 0, nod = 0; // wing, nod: the flipper and the head (degrees) // y: where it is on the ground (its depth); lift: how high in the air
         if (s.pose === 'walk') {
           const swing = Math.sin(t / (s.fast ? 55 : 90)), go = walking ? Math.min(1, pace(k)) : 1;
           pose = `rotate(${(swing * 9 * (0.3 + 0.7 * go)).toFixed(1)})`;
           lift = (1 - Math.abs(swing)) * 0.45 * go; // up a touch as it passes over each foot
+          wing = -swing * 24 * (0.3 + 0.7 * go); nod = -swing * 5 * (0.3 + 0.7 * go); // the flipper swings with the steps; the head stays steadier than the body
         }
-        if (s.pose === 'slide') pose = 'translate(0 -1.5) rotate(78)';
-        if (s.pose === 'jump') { lift = Math.sin(Math.PI * k) * 9; pose = `rotate(${(20 + 70 * k).toFixed(0)})`; }
+        if (s.pose === 'slide') { pose = 'translate(0 -1.5) rotate(78)'; wing = -55; }
+        if (s.pose === 'jump') { lift = Math.sin(Math.PI * k) * 9; pose = `rotate(${(20 + 70 * k).toFixed(0)})`; wing = -75; }
         if (s.pose === 'cannonball') { // into the water: tucked up into a ball, a high arc, and a big splash
           lift = Math.sin(Math.PI * k) * 11;
           pose = `translate(0 -5) rotate(${(-30 * k).toFixed(0)}) scale(.86 .72) translate(0 5)`;
           if (k >= 1) bigSplash(x, y);
         }
-        if (s.pose === 'hop') lift = Math.sin(Math.PI * k) * 4;
+        if (s.pose === 'hop') { lift = Math.sin(Math.PI * k) * 4; wing = -Math.sin(Math.PI * k) * 60; } // flippers out for balance
+        if (s.pose === 'swim') wing = -40 + Math.sin(t / 170) * 28; // paddling
+        if (s.pose === 'wait') { const look = Math.sin(t / 2300 + 1); if (look > 0.8) nod = -(look - 0.8) / 0.2 * 11; } // standing, it looks up now and then
         if (s.pose === 'read') pose = 'translate(0 1.3) rotate(-5)'; // sitting on the veranda chair
         if (s.pose === 'sit') pose = 'translate(0 1.6) rotate(-4)';  // sitting on the picnic blanket
         if (s.pose === 'drive') { pose = `translate(0 2.9) rotate(${(Math.sin(t / 140) * 1.2).toFixed(1)})`; } // on the tractor seat (the tractor itself: below, once we know which way it faces)
@@ -188,11 +192,15 @@ async function penguinRoute(steps) {
         if (paddling) { pose = `translate(0 2.9) rotate(${(Math.sin(t / 420) * 3).toFixed(1)})`; /* sitting in the cockpit */ pg.querySelector('.pg-paddle').setAttribute('transform', `rotate(${(Math.sin(t / 280) * 26).toFixed(0)} 0 -6)`); }
         pg.classList.toggle('kayak', s.pose === 'paddle');
         placePenguin(x, y, perspective(y), (swimming ? 2.5 : 0) - lift); // nearer is bigger
+        castFigure(pgShadow, y > 420 && ['walk', 'wait', 'chop', 'bend'].includes(s.pose) ? x : null, 12.5, 3.3); // its shadow, while it stands on the ground outdoors
+        if (swimming || s.pose === 'paddle') wakeRing('penguin', x - dir * (swimming ? 2 : 9), y + (swimming ? 2.5 : 0.6), swimming ? 3 : 4.6); // rings behind it on the water
         if (s.pose === 'walk') stepPrint(x, y, pg); else if (s.pose !== 'wait') lastPrint = null;
         const turning = Math.min(1, (t - turnedAt) / (s.pose === 'drive' ? 520 : 170)), facing = dir * (turning < 1 ? -Math.cos(Math.PI * turning) : 1);
         setAttr(flip, 'transform', facing === 1 ? '' : `scale(${(Math.abs(facing) < 0.1 ? 0.1 * (Math.sign(facing) || 1) : facing).toFixed(2)} 1)`);
         if (s.pose === 'drive') moveTractor(x, y, dir, facing);
         setAttr(waddle, 'transform', pose);
+        setAttr(pgFlipper, 'transform', wing ? `rotate(${wing.toFixed(0)} .3 -8)` : '');
+        setAttr(pgHead, 'transform', nod ? `rotate(${nod.toFixed(1)} .4 -8.4)` : '');
         setAttr(waddle, 'clip-path', swimming || paddling ? `url(#${paddling ? 'pgClipKayak' : 'pgClip'})` : null);
         const rip = swimming ? '0.6' : '0';
         if (ripple.style.opacity !== rip) ripple.style.opacity = rip;
@@ -587,7 +595,7 @@ const penguinShovel = () => penguinRoute([
 // it (not on the veranda, the ice, or a path that has been shovelled). They slowly fade: within a
 // few minutes while it's snowing, in about 40 minutes otherwise. After a fresh snowfall, the
 // tracks of a hare or a fox cross the path from the forest to the lake (a different one each day).
-const SVGNS = 'http://www.w3.org/2000/svg';
+// (SVGNS: badges.js)
 const printsG = document.createElementNS(SVGNS, 'g'), tracksG = document.createElementNS(SVGNS, 'g');
 printsG.setAttribute('class', 'prints'); tracksG.setAttribute('class', 'prints animal-tracks');
 pathSnow.after(tracksG, printsG);

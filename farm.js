@@ -71,9 +71,11 @@ function orcaSwim(force = false) {
       body = `translate(0 ${(ORCA_CRUISE + down + Math.sin(t / 900) * 0.35).toFixed(2)})${pitch ? ` rotate(${pitch.toFixed(1)} 0 -3.2)` : ''}`; // and a slow roll with the water
     }
     orcaBody.setAttribute('transform', body);
+    orcaAt = orca.classList.contains('under') ? null : [x, y];
+    if (orcaAt && !leaping) wakeRing('orca', x - dir * 10, y + 0.5, 6);
     orca.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${perspective(y, 463).toFixed(3)})`);
     if ((u < 1 || leaping) && orcaOn && !(live.ice > 0.2)) requestAnimationFrame(step); // a leap is never cut short (but ice ends it)
-    else { orca.classList.remove('on', 'under', 'blow'); orcaOn = false; }
+    else { orca.classList.remove('on', 'under', 'blow'); orcaOn = false; orcaAt = null; }
   };
   requestAnimationFrame(step);
 }
@@ -194,11 +196,14 @@ function farmRevealClear() { fieldAfter.innerHTML = ''; revealPath.setAttribute(
 // the tractor: the penguin sits on its seat; moveTractor keeps it under the penguin
 const tractor = $('#tractor'), gulls = $('#gulls'), gullEls = [...gulls.children];
 const PARK = [873, 452];
-let tractorX = PARK[0], tractorRoll = 0, lastTx = PARK[0];
+let tractorX = PARK[0], tractorRoll = 0, lastTx = PARK[0], tractorFace = -1;
+const tractorShadow = shadowFor(tractor);
+let orcaAt = null; // where the orca is while it swims at the surface (the ducks keep away from it: science.js)
 function moveTractor(x, y, dir, face = dir) { // x, y: where the penguin sits; face: dir, or on its way there while the tractor turns around (1 … -1)
   const s = perspective(y); // the same size as the penguin driving it
   const gx = x + 3.8 * face * s, gy = y + 4.5 * s; // the tractor's ground point (the seat is 3.8 behind it, 6 up)
-  tractorX = gx;
+  tractorX = gx; tractorFace = face;
+  castFigure(tractorShadow, gx, 8.5, 7, face);
   tractorRoll += (gx - lastTx) * dir / s; lastTx = gx;
   tractor.setAttribute('transform', `translate(${gx.toFixed(2)} ${gy.toFixed(2)}) scale(${((Math.abs(face) < 0.08 ? 0.08 * (Math.sign(face) || 1) : face) * s).toFixed(3)} ${s.toFixed(3)})`);
   tractor.querySelector('.tr-rear').setAttribute('transform', `translate(-3.6 -3) rotate(${(tractorRoll / 3 * 57.3).toFixed(0)})`);

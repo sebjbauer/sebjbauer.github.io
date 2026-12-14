@@ -196,17 +196,24 @@ const ripples = (() => {
   const group = $('#ducks'), birds = [...document.querySelectorAll('.ducks .duck')], flips = birds.map((b) => b.querySelector('.dk-flip')); // (the mother first)
   const AREA = { x0: 968, x1: 1268, y0: 460, y1: 482 };
   const P = [[1100, 470 / SQUASH], [1087, 471 / SQUASH], [1076, 471 / SQUASH]]; // lake seen from above
-  const facing = [1, 1, 1], SPEED = 5, GAP = 11;
-  let heading = 0, target = null, raf = 0, last = 0, drawn = 0;
+  const facing = [1, 1, 1], GAP = 11;
+  let heading = 0, target = null, raf = 0, last = 0, drawn = 0, SPEED = 5, rush = 1; // rush: how much faster than usual they swim (when the orca is near)
   const newTarget = () => { target = [sciRand(AREA.x0, AREA.x1), sciRand(AREA.y0, AREA.y1) / SQUASH]; };
   newTarget();
 
   function step(t) {
     const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
     // the mother turns gently towards where she wants to go
-    const m = P[0], want = Math.atan2(target[1] - m[1], target[0] - m[0]);
+    const m = P[0];
+    // the orca comes near: the family hurries away from it, the ducklings scrambling after their mother
+    const ox = orcaAt && m[0] - orcaAt[0], oy = orcaAt && m[1] - orcaAt[1] / SQUASH, od = orcaAt ? Math.hypot(ox, oy) || 1 : 999;
+    const scared = od < 62;
+    if (scared) target = [Math.max(AREA.x0, Math.min(AREA.x1, m[0] + ox / od * 70)), Math.max(AREA.y0, Math.min(AREA.y1, (m[1] + oy / od * 20) * SQUASH)) / SQUASH];
+    rush += ((scared ? 3 : 1) - rush) * Math.min(1, dt * (scared ? 4 : 0.8));
+    SPEED = 5 * rush;
+    const want = Math.atan2(target[1] - m[1], target[0] - m[0]), agile = 0.7 * (rush > 1.3 ? 3.5 : 1);
     let turn = ((want - heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    turn = Math.max(-0.7 * dt, Math.min(0.7 * dt, turn));
+    turn = Math.max(-agile * dt, Math.min(agile * dt, turn));
     heading += turn;
     const moves = [[Math.cos(heading) * SPEED * dt, Math.sin(heading) * SPEED * dt]];
     if (Math.hypot(target[0] - m[0], target[1] - m[1]) < 8) newTarget();
@@ -226,6 +233,7 @@ const ripples = (() => {
         const y = P[i][1] * SQUASH;
         b.setAttribute('transform', `translate(${P[i][0].toFixed(1)} ${y.toFixed(1)}) scale(${perspective(y, 471).toFixed(3)})`);
         flips[i].setAttribute('transform', facing[i] < 0 ? 'scale(-1 1)' : '');
+        if (rush > 1.5) wakeRing('duck' + i, P[i][0] - facing[i] * 3, y, 2.4);
       });
     }
     raf = requestAnimationFrame(step);
@@ -699,6 +707,14 @@ const hull = (pts) => { // convex hull (monotone chain) of a few points
   const lower = half(pts), upper = half(pts.slice().reverse());
   return lower.slice(0, -1).concat(upper.slice(0, -1));
 };
+// The figures cast shadows too (castFigure in badges.js). Those that move ask for theirs as they are drawn;
+// the ones standing still (grazing cows, the parked tractor, the skater's stretch of ice) are done here.
+const skaterShadow = shadowFor($('#skater .sk-glide > g'));
+function standingShadows() {
+  herd.forEach((c) => castFigure(c.sh, c.x, 8, 5.2, c.dir));
+  castFigure(tractorShadow, tractorX, 8.5, 7, tractorFace);
+  castFigure(skaterShadow, 1134, 13.5, 3.4);
+}
 function castShadows({ h, isDay, sunT }) {
   const alt = sunT.alt(h);
   // the sun has to be out: full shadows up to about a quarter cloud cover, none when overcast, raining, snowing or foggy
@@ -706,9 +722,10 @@ function castShadows({ h, isDay, sunT }) {
   const strength = isDay ? Math.min(1, Math.max(0, (alt - 1) / 5)) * sunOut : 0;
   setVar('--shadow-o', (0.2 * strength).toFixed(3));
   document.documentElement.classList.toggle('snowman-shadow', $('#snowman').classList.contains('show'));
-  if (strength <= 0) return;
+  if (strength <= 0) { sunShade = null; standingShadows(); return; }
   const p = Math.min(1, Math.max(0, (h - sunT.rise) / (sunT.set - sunT.rise))), sunX = 691 + 662 * p; // where the sun is drawn (landscape x)
   const k = Math.min(2.5, 1 / Math.tan(Math.max(3, alt) * Math.PI / 180)); // ground length per unit of height
+  sunShade = { sunX, k }; standingShadows();
   for (const [id, { y, pts }] of Object.entries(SHADOW_SHAPES)) {
     const s = Math.max(-1, Math.min(1, (pts[0][0] - sunX) / 500)); // sun to the left of it: shadow to the right, and back
     const vx = s * k, vy = (1 - Math.abs(s)) * k * 0.3; // towards you is foreshortened: the ground is seen at a low angle

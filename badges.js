@@ -12,6 +12,66 @@
 const heroVisible = () => !$('.hero').classList.contains('off') && !document.hidden;
 const every = (minS, maxS, fn) => { const tick = () => setTimeout(() => { fn(); tick(); }, (minS + Math.random() * (maxS - minS)) * 1000); tick(); };
 
+/* ---------------- shared: shadows under moving figures ---------------- */
+// Whatever walks, rides or grazes casts a shadow like the cottage does: away from the sun as it is drawn, long
+// when the sun is low. science.js works out the sun once a minute (sunShade); each figure asks for its shadow
+// when it is drawn. The shadow is the first child of the figure's own group, so it moves along for free.
+const SVGNS = 'http://www.w3.org/2000/svg';
+let sunShade = null; // { sunX, k }: where the sun is drawn (landscape x), ground length per unit of height. null: no sun
+function shadowFor(el) {
+  const e = document.createElementNS(SVGNS, 'ellipse');
+  e.setAttribute('class', 'fig-shadow'); e.setAttribute('rx', 1); e.setAttribute('ry', 1); e.setAttribute('visibility', 'hidden');
+  el.prepend(e);
+  return e;
+}
+// x: where the figure stands (landscape x; null: no shadow now); h, w: its height and half its width in its
+// own units; face: -1 while its group is drawn mirrored (the shadow must not flip with it)
+function castFigure(sh, x, h, w, face = 1) {
+  if (!sunShade || x === null) { if (sh.__key !== 0) { sh.__key = 0; sh.setAttribute('visibility', 'hidden'); } return; }
+  const s = Math.max(-1, Math.min(1, (x - sunShade.sunX) / 500)), k = Math.min(1.8, sunShade.k);
+  const key = Math.round(s * 30) * 1000 + Math.round(k * 20) * 4 + (face < 0 ? 1 : 2);
+  if (sh.__key === key) return;
+  if (!sh.__key) sh.setAttribute('visibility', 'visible');
+  sh.__key = key;
+  const vx = s * k * h * (face < 0 ? -1 : 1), vy = (1 - Math.abs(s)) * k * 0.3 * h, len = Math.hypot(vx, vy);
+  sh.setAttribute('transform', `translate(${(vx / 2).toFixed(2)} ${(vy / 2).toFixed(2)}) rotate(${(Math.atan2(vy, vx) * 180 / Math.PI).toFixed(1)}) scale(${(len / 2 + w * 0.6).toFixed(2)} ${Math.max(0.6, w * 0.38).toFixed(2)})`);
+}
+
+/* ---------------- shared: rings on the water ---------------- */
+// Small rings that spread and fade: where rain hits the lake, and as a wake behind whatever swims or paddles.
+// (The big interfering waves you get from tapping the lake are science.js; these are plain and cheap.)
+// Each ring is one ellipse from a small pool; giving it the other of two identical animations starts it again.
+const lakeRings = (() => {
+  const lake = $('.l-lake'), g = document.createElementNS(SVGNS, 'g');
+  g.setAttribute('class', 'lake-rings');
+  $('#landscapeFx').prepend(g); // under everything else that moves
+  const pool = Array.from({ length: 26 }, () => { const e = document.createElementNS(SVGNS, 'ellipse'); e.setAttribute('rx', 1); e.setAttribute('ry', 0.3); g.appendChild(e); return e; });
+  const pt = $('#landscape').createSVGPoint();
+  let next = 0;
+  const onWater = (x, y) => { try { pt.x = x; pt.y = y; return lake.isPointInFill(pt); } catch { return true; } };
+  function ring(x, y, size = 4, ms = 1500, strength = 0.5) {
+    if (reduceMotion || live.frozen || document.hidden || !heroVisible() || !onWater(x, y)) return;
+    const e = pool[next++ % pool.length];
+    e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', y.toFixed(1));
+    e.setAttribute('style', `--rs:${size.toFixed(1)};--ro:${strength};animation-duration:${ms}ms`);
+    e.setAttribute('class', e.getAttribute('class') === 'ra' ? 'rb' : 'ra');
+  }
+  // rain on the lake: a few rings every moment, anywhere on the open water
+  setInterval(() => {
+    if (live.particle !== 'rain') return;
+    for (let i = 0; i < 2; i++) ring(974 + Math.random() * 292, 459 + Math.random() * 24, 1.4 + Math.random() * 1.6, 850, 0.6);
+  }, 150);
+  return { ring };
+})();
+// a wake: a new ring each time the swimmer (named by key) has moved on a little
+const wakeAt = {};
+function wakeRing(key, x, y, size = 3.5) {
+  const w = wakeAt[key];
+  if (w && Math.hypot(x - w[0], (y - w[1]) * 3) < 5) return;
+  wakeAt[key] = [x, y];
+  lakeRings.ring(x, y, size, 1900, 0.42);
+}
+
 /* ---------------- trail badges ---------------- */
 const BADGES = [
   ['terminal', 'Explorer', 'opened the GPS terminal', 'there is more to this page than meets the eye'],
