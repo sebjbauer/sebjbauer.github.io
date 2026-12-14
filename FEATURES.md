@@ -590,10 +590,11 @@ Visitors who turned on "reduce motion" on their device don't get the moving effe
 Most of what happens in the landscape is 10 to 20 pixels tall. The lens shows the spot under the pointer three
 times as large, live.
 
-- **With a mouse:** it follows the pointer over the scene (not over the text). The round button in the bottom
-  right corner of the landscape turns it off and on; the choice is remembered.
-- **On a phone:** press and hold the landscape for a moment, then move the finger. The glass sits above the
-  finger. A short message says so once, on the first visit.
+- **On and off:** it is off until the round button in the bottom right corner of the landscape turns it on
+  (filled white while on); the choice is remembered.
+- **With a mouse:** while on, it follows the pointer over the scene (not over the text).
+- **On a phone:** while on, press and hold the landscape for a moment, then move the finger. The glass sits
+  above the finger. Turning it on shows a short message saying so.
 - **How it works:** the lens holds a second copy of the whole scene in a shadow root (so no other script finds
   it), with the same style sheet. Whatever the scripts change in the real scene is repeated in the copy
   (a MutationObserver), CSS animations are set to the same moment, and the waves on the lake's canvas are copied
@@ -603,8 +604,8 @@ times as large, live.
 ## Daylight strip (extras.js)
 
 Under the clock: a 24-hour strip, midnight to midnight. Yellow is today from sunrise to sunset, the paler band
-behind it the longest day of the year, the two ticks the shortest day, the line is now. The text gives the
-hours (the comparison is left out on phones). It uses the same sun as the sky, for the place I am at.
+behind it the longest day of the year, the two ticks the shortest day, the line is now. There is no text beside it; the
+hours are in the tooltip. It uses the same sun as the sky, for the place I am at.
 
 ## Things that react
 

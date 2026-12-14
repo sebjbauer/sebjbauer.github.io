@@ -220,12 +220,11 @@ kbd {
   background: var(--sky-bot); border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .55);
   opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
 .lens.on { opacity: 1; visibility: visible; transition: opacity .16s; }
-.lens-btn { position: absolute; right: 14px; bottom: 14px; z-index: 3; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; display: none; place-items: center;
-  background: rgba(0, 0, 0, .3); color: #fff; cursor: pointer; transition: opacity .2s, background .2s; }
-.lens-btn:hover { background: rgba(0, 0, 0, .5); }
-.lens-btn[aria-pressed="false"] { opacity: .5; }
+.lens-btn { position: absolute; right: 14px; bottom: 14px; z-index: 3; width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid rgba(255, 255, 255, .55); background: rgba(20, 28, 36, .38); color: #fff; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.lens-btn:hover { background: rgba(20, 28, 36, .6); }
+.lens-btn[aria-pressed="true"] { background: #fff; color: #1B2530; border-color: #fff; } /* on: filled */
 .lens-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .lens-btn { display: grid; } }
 @media (max-width: 720px) { .lens { width: 150px; height: 150px; } }
 .card .lens, .card .lens-btn { display: none; }
 .world { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } /* a long press brings up the lens, not a menu */
@@ -258,7 +257,6 @@ kbd {
 .dl-today { border-radius: 3px; background: #F4C95D; }
 .dl-bar .dl-tick { top: -3px; height: 12px; width: 1px; background: var(--hero-ink); opacity: .7; }
 .dl-bar .dl-now { top: -4px; height: 14px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--hero-ink); }
-@media (max-width: 560px) { .dl-range { display: none; } }
 
 /* ---------- microscope stars, birds, road, ice ---------- */
 .rainbow { opacity: 0; transition: opacity 4s; pointer-events: none; }

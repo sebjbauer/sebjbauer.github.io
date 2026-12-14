@@ -669,9 +669,8 @@ if (params.has('star')) setTimeout(shootingStar, 800); // preview: ?star
     span(part('.dl-long'), most.rise, most.set);
     span(part('.dl-today'), sunT.rise, sunT.set);
     part('.dl-t0').style.left = pct(least.rise); part('.dl-t1').style.left = pct(least.set);
-    const today = sunT.set - sunT.rise;
-    $('#daylightText').innerHTML = `${hm(today)} of daylight today<span class="dl-range"> · shortest day ${hm(least.set - least.rise)}, longest ${hm(most.set - most.rise)}</span>`;
-    box.title = `Sunrise ${clock(sunT.rise)}, sunset ${clock(sunT.set)}. The paler band is the longest day of the year, the two ticks mark the shortest, the line is now.`;
+    // no text beside it: the hours are in the tooltip
+    box.title = `Sunrise ${clock(sunT.rise)}, sunset ${clock(sunT.set)}: ${hm(sunT.set - sunT.rise)} of daylight today (shortest day ${hm(least.set - least.rise)}, longest ${hm(most.set - most.rise)}). The paler band is the longest day of the year, the two ticks mark the shortest, the line is now.`;
   });
   if (lastSky.sunT) paintSky();
 })();

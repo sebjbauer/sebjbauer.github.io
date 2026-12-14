@@ -1,7 +1,8 @@
 /* lens.js: a magnifying glass for the landscape.
 
    Most of what happens in the scene is 10 to 20 pixels tall. The lens shows the spot under the mouse
-   (or, on a phone, under a finger that presses and holds) three times as large, live.
+   (or, on a phone, under a finger that presses and holds) three times as large, live. It is off until
+   the round button in the corner of the landscape turns it on.
 
    How: the lens holds a second copy of the whole scene (the "world" layer from script.js), three times
    as big and shifted so that the spot under the pointer sits in the middle of the glass. The copy lives
@@ -154,8 +155,8 @@
   addEventListener('resize', () => { if (shown) hide(); });
 
   /* ---- the mouse: the lens follows it over the scene (not over the text) ---- */
-  let on = true;
-  try { on = localStorage.getItem('lens') !== 'off'; } catch { /* private mode */ }
+  let on = false; // off until the button turns it on
+  try { on = localStorage.getItem('lens') === 'on'; } catch { /* private mode */ }
   hero.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     if (!on || e.buttons || e.target.closest('.hero-text, a, button, input')) { if (shown || pending) hide(); return; }
@@ -163,7 +164,7 @@
   });
   hero.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && (shown || pending)) hide(); });
   addEventListener('scroll', () => { if (shown && !holding) hide(); }, { passive: true });
-  // a small button in the corner turns it off and on (remembered)
+  // the button in the corner turns it on and off (remembered)
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'lens-btn';
   btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -173,6 +174,7 @@
     on = !on; label();
     try { localStorage.setItem('lens', on ? 'on' : 'off'); } catch { /* private mode */ }
     if (!on) hide();
+    else if (matchMedia('(hover: none)').matches && typeof toast === 'function') toast('Press and hold the landscape to look closer.');
   });
   hero.appendChild(btn);
 
@@ -180,7 +182,7 @@
   let down = null, holdTimer = 0, holding = false, noClick = false;
   const letGo = () => { clearTimeout(holdTimer); down = null; if (holding) { holding = false; hide(); noClick = true; setTimeout(() => { noClick = false; }, 450); } };
   hero.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse' || !on) return;
     if (!e.isPrimary || e.target.closest('.hero-text, a, button, input')) { letGo(); return; }
     down = { id: e.pointerId, x: e.clientX, y: e.clientY };
     clearTimeout(holdTimer);
@@ -196,11 +198,6 @@
   hero.addEventListener('touchmove', (e) => { if (holding && e.cancelable) e.preventDefault(); }, { passive: false }); // nor the page scroll
   hero.addEventListener('contextmenu', (e) => { if (down || holding) e.preventDefault(); });
   document.addEventListener('click', (e) => { if (noClick) { noClick = false; e.stopPropagation(); e.preventDefault(); } }, true); // lifting the finger is not a tap
-  // the first time on a phone: say that it is there
-  setTimeout(() => {
-    try { if (!matchMedia('(hover: none)').matches || localStorage.getItem('lensHint')) return; localStorage.setItem('lensHint', '1'); } catch { return; }
-    if (typeof toast === 'function') toast('Press and hold the landscape to look closer.');
-  }, 9000);
 })();
 
 document.documentElement.dataset.boot += ' lens';
